@@ -31,6 +31,13 @@ class PegawaiResource extends Resource
                     ->required(),
                 Forms\Components\TextInput::make('nama')
                     ->required(),
+                Forms\Components\Select::make('departemen')
+                    ->label('Ruangan / Departemen')
+                    ->relationship('getDepartemen', 'nama')
+                    ->searchable()
+                    ->preload()
+                    ->default('-')
+                    ->required(),
             ]);
     }
 
@@ -39,17 +46,30 @@ class PegawaiResource extends Resource
         return $table
             ->query(
                 Pegawai::query()
+                    ->with('getDepartemen')
                     ->orderBy('nik', 'asc')
             )
             ->columns([
                 Tables\Columns\TextColumn::make('nik')
                     ->label('NIK')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('nama')
-                    ->searchable(),
+                    ->searchable()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('getDepartemen.nama')
+                    ->label('Ruangan / Departemen')
+                    ->badge()
+                    ->color('info')
+                    ->searchable()
+                    ->sortable(),
             ])
             ->filters([
-                //
+                Tables\Filters\SelectFilter::make('departemen')
+                    ->label('Ruangan / Departemen')
+                    ->relationship('getDepartemen', 'nama')
+                    ->searchable()
+                    ->preload(),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
