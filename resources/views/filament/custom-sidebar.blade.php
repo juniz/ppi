@@ -293,6 +293,10 @@
             width: 100% !important;
             gap: 0.35rem !important;
         }
+        .audit-momen-card.audit-apd-card,
+        .audit-apd-card {
+            grid-template-columns: repeat(3, 1fr) !important;
+        }
         .audit-momen-card label.fi-btn {
             width: 100% !important;
             justify-content: center !important;

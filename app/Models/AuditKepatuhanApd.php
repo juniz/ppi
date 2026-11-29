@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Thiagoprz\CompositeKey\HasCompositeKey;
+use Illuminate\Support\Carbon;
 
 class AuditKepatuhanApd extends Model
 {
@@ -26,6 +26,14 @@ class AuditKepatuhanApd extends Model
         'apron',
         'sepatu',
     ];
+
+    public function __construct(array $attributes = [])
+    {
+        $this->setRawAttributes([
+            'tanggal' => Carbon::now()->format('Y-m-d H:i:s'),
+        ], true);
+        parent::__construct($attributes);
+    }
 
 
     public function pegawai()
