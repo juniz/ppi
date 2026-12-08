@@ -225,7 +225,13 @@ class AuditBundleIskResource extends Resource
 
                         return new HtmlString(implode('<br>', $parts));
                     })
-                    ->searchable(['ruangAuditKepatuhan.nama_ruang', 'no_rawat', 'regPeriksa.pasien.nm_pasien'])
+                    ->searchable(query: function (EloquentBuilder $query, string $search): EloquentBuilder {
+                        return $query->where(function (EloquentBuilder $q) use ($search) {
+                            $q->where('no_rawat', 'like', "%{$search}%")
+                                ->orWhereHas('ruangAuditKepatuhan', fn (EloquentBuilder $rq) => $rq->where('nama_ruang', 'like', "%{$search}%"))
+                                ->orWhereHas('regPeriksa.pasien', fn (EloquentBuilder $pq) => $pq->where('nm_pasien', 'like', "%{$search}%"));
+                        });
+                    })
                     ->sortable(),
 
                 ColumnGroup::make('Pemasangan',
