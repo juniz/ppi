@@ -214,6 +214,9 @@
         white-space: nowrap !important;
         font-weight: 700 !important;
     }
+    .fi-fo-field-wrp:has(.audit-bundle-card) .fi-fo-field-wrp-label span.text-sm {
+        white-space: normal !important;
+    }
 
     /* Compact Buttons Column (Perkecil ukuran Ya / Tidak) */
     .fi-fo-field-wrp:has(.audit-momen-card) > div > div:last-child {

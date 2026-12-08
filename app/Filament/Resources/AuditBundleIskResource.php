@@ -3,19 +3,24 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\AuditBundleIskResource\Pages;
-use App\Filament\Resources\AuditBundleIskResource\RelationManagers;
+use App\Filament\Resources\AuditBundleIskResource\Widgets;
 use App\Models\AuditBundleIsk;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
 use Filament\Tables\Columns\ColumnGroup;
-use Filament\Tables\Table;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Illuminate\Support\Facades\DB;
+use Filament\Tables\Columns\IconColumn\IconColumnSize;
 use Filament\Tables\Columns\Summarizers\Count;
 use Filament\Tables\Columns\Summarizers\Summarizer;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 
 class AuditBundleIskResource extends Resource
 {
@@ -24,334 +29,311 @@ class AuditBundleIskResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
     protected static ?string $navigationGroup = 'Laporan Bundle';
     protected static ?string $navigationLabel = 'Bundle CAUTI';
+    protected static ?string $modelLabel = 'Audit Bundle CAUTI';
+    protected static ?string $pluralModelLabel = 'Audit Bundle CAUTI';
     protected static ?int $navigationSort = 3;
+
+    private const PEMASANGAN_INDICATORS = [
+        'pemasangan_1_indikasi' => ['1', 'P1', 'Indikasi pemasangan kateter urin menetap sesuai kebutuhan'],
+        'pemasangan_2_hand_hygiene' => ['2', 'P2', 'Hand hygiene dilakukan sebelum dan sesudah tindakan'],
+        'pemasangan_3_teknik_aseptik' => ['3', 'P3', 'Menggunakan teknik aseptik'],
+        'pemasangan_4_alat_steril' => ['4', 'P4', 'Menggunakan alat steril, pelumas steril, dan area kerja bersih'],
+    ];
+
+    private const PERAWATAN_INDICATORS = [
+        'perawatan_1_hand_hygiene' => ['1', 'R1', 'Hand hygiene sebelum dan sesudah memanipulasi kateter/perangkat'],
+        'perawatan_2_genitalia_dibersihkan' => ['2', 'R2', 'Daerah genitalia dibersihkan'],
+        'perawatan_3_fiksasi_kateter' => ['3', 'R3', 'Kateter diberikan fiksasi dengan baik'],
+        'perawatan_4_tidak_diganti_rutin' => ['4', 'R4', 'Tidak dilakukan penggantian kateter secara rutin kecuali terjadi infeksi'],
+        'perawatan_5_aliran_steril_tertutup' => ['5', 'R5', 'Sistem aliran urin dipertahankan steril dan tertutup'],
+        'perawatan_6_hubungan_kateter_tertutup' => ['6', 'R6', 'Hubungan kateter dengan pipa drainase tidak dibuka kecuali atas indikasi'],
+        'perawatan_7_urine_bag_tidak_di_lantai' => ['7', 'R7', 'Urine bag tidak diletakkan di lantai'],
+        'perawatan_8_selang_tidak_terlipat' => ['8', 'R8', 'Selang tidak terlipat/tertekuk'],
+        'perawatan_10_segera_dilepas' => ['9', 'R9', 'Kateter segera dilepas jika sudah tidak dibutuhkan'],
+    ];
+
+    private static function allIndicatorColumns(): array
+    {
+        return array_merge(
+            array_keys(self::PEMASANGAN_INDICATORS),
+            array_keys(self::PERAWATAN_INDICATORS),
+        );
+    }
+
+    private static function makeIndicatorField(string $name, string $number, string $label, string $badgeClass): Forms\Components\ToggleButtons
+    {
+        return Forms\Components\ToggleButtons::make($name)
+            ->label(new HtmlString("
+                <div class=\"flex items-center gap-3 text-left\">
+                    <span class=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black ring-1 {$badgeClass}\">{$number}</span>
+                    <span class=\"text-sm font-bold text-gray-950 dark:text-white leading-tight\">{$label}</span>
+                </div>
+            "))
+            ->extraAttributes(['class' => 'audit-momen-card audit-apd-card audit-bundle-card'])
+            ->options([
+                'Ya' => 'Ya',
+                'Tidak' => 'Tidak',
+                'NA' => 'N/A',
+            ])
+            ->colors([
+                'Ya' => 'success',
+                'Tidak' => 'danger',
+                'NA' => 'gray',
+            ])
+            ->icons([
+                'Ya' => 'heroicon-m-check',
+                'Tidak' => 'heroicon-m-x-mark',
+                'NA' => 'heroicon-m-minus',
+            ])
+            ->inline()
+            ->inlineLabel()
+            ->default('Ya')
+            ->required();
+    }
+
+    private static function makeIndicatorColumn(string $name, string $shortLabel, string $tooltip): Tables\Columns\IconColumn
+    {
+        return Tables\Columns\IconColumn::make($name)
+            ->label($shortLabel)
+            ->tooltip($tooltip)
+            ->color(fn (?string $state): string => match ($state) {
+                'Ya' => 'success',
+                'Tidak' => 'danger',
+                default => 'gray',
+            })
+            ->icon(fn (?string $state): string => match ($state) {
+                'Ya' => 'heroicon-s-check-circle',
+                'Tidak' => 'heroicon-s-x-circle',
+                default => 'heroicon-s-minus-circle',
+            })
+            ->size(IconColumnSize::Large)
+            ->alignCenter()
+            ->summarize([
+                Count::make()->label('Ya')->query(fn (QueryBuilder $query) => $query->where($name, 'Ya')),
+                Count::make()->label('Tidak')->query(fn (QueryBuilder $query) => $query->where($name, 'Tidak')),
+                Count::make()->label('N/A')->query(fn (QueryBuilder $query) => $query->where($name, 'NA')),
+                Summarizer::make()->label('Rata-rata')->using(function (QueryBuilder $query) use ($name) {
+                    $total = (clone $query)->where($name, '!=', 'NA')->count();
+                    $ya = (clone $query)->where($name, 'Ya')->count();
+
+                    return round($total === 0 ? 0 : ($ya / $total) * 100, 1);
+                })->suffix('%'),
+            ]);
+    }
 
     public static function form(Form $form): Form
     {
+        $pemasanganBadge = 'bg-sky-100 text-sky-800 ring-sky-700/20 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-500/30';
+        $perawatanBadge = 'bg-emerald-100 text-emerald-800 ring-emerald-700/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30';
+
         return $form
             ->schema([
-                Forms\Components\Select::make('id_ruang')
-                    ->label('Ruang')
-                    ->relationship('ruangAuditKepatuhan', 'nama_ruang')
-                    ->required()
-                    ->columnSpanFull(),
-                    
-                Forms\Components\Section::make('Pemasangan')
+                Forms\Components\Grid::make(['default' => 1, 'sm' => 2, 'lg' => 3])
                     ->schema([
-                        Forms\Components\Select::make('pemasangan_1_indikasi')
-                            ->label('1. Indikasi pemasangan kateter urin menetap sesuai kebutuhan')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('pemasangan_2_hand_hygiene')
-                            ->label('2. Hand hygiene dilakukan sebelum dan sesudah tindakan')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('pemasangan_3_teknik_aseptik')
-                            ->label('3. Menggunakan teknik aseptik')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('pemasangan_4_alat_steril')
-                            ->label('4. Menggunakan alat steril, pelumas steril, dan area kerja bersih')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                    ])->columns(2),
+                        Forms\Components\DateTimePicker::make('tanggal')
+                            ->label('Waktu Observasi')
+                            ->default(now())
+                            ->native(false)
+                            ->displayFormat('d/m/Y H:i')
+                            ->disabled(fn (string $context): bool => $context === 'edit')
+                            ->dehydrated()
+                            ->required(),
 
-                Forms\Components\Section::make('Perawatan')
-                    ->schema([
-                        Forms\Components\Select::make('perawatan_1_hand_hygiene')
-                            ->label('1. Hand hygiene sebelum dan sesudah memanipulasi kateter/perangkat')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_2_genitalia_dibersihkan')
-                            ->label('2. Daerah genitalia dibersihkan')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_3_fiksasi_kateter')
-                            ->label('3. Kateter diberikan fiksasi dengan baik')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_4_tidak_diganti_rutin')
-                            ->label('4. Tidak dilakukan penggantian kateter secara rutin kecuali terjadi infeksi')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_5_aliran_steril_tertutup')
-                            ->label('5. Sistem aliran urin dipertahankan steril dan tertutup')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_6_hubungan_kateter_tertutup')
-                            ->label('6. Hubungan kateter dengan pipa drainase tidak dibuka kecuali atas indikasi')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_7_urine_bag_tidak_di_lantai')
-                            ->label('7. Urine bag tidak diletakkan di lantai')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_8_selang_tidak_terlipat')
-                            ->label('8. Selang tidak terlipat/tertekuk')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                        Forms\Components\Select::make('perawatan_10_segera_dilepas')
-                            ->label('9. Kateter segera dilepas jika sudah tidak dibutuhkan')
-                            ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak', 'NA' => 'NA'])
-                            ->default('Ya')->required(),
-                    ])->columns(2),
+                        Forms\Components\Select::make('id_ruang')
+                            ->label('Ruangan')
+                            ->relationship('ruangAuditKepatuhan', 'nama_ruang')
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+
+                        Forms\Components\TextInput::make('no_rawat')
+                            ->label('No. Rawat (Opsional)')
+                            ->placeholder('Contoh: 2026/07/29/000001')
+                            ->maxLength(17),
+                    ]),
+
+                Forms\Components\Section::make('Bundle Pemasangan Kateter Urin (CAUTI)')
+                    ->description('Evaluasi kepatuhan prosedur pemasangan kateter urin menetap sesuai standar PPI.')
+                    ->icon('heroicon-m-clipboard-document-check')
+                    ->compact()
+                    ->schema(
+                        collect(self::PEMASANGAN_INDICATORS)
+                            ->map(fn (array $meta, string $col) => self::makeIndicatorField($col, $meta[0], $meta[2], $pemasanganBadge))
+                            ->values()
+                            ->all()
+                    ),
+
+                Forms\Components\Section::make('Bundle Perawatan Kateter Urin (CAUTI)')
+                    ->description('Evaluasi kepatuhan pemeliharaan dan perawatan kateter urin harian.')
+                    ->icon('heroicon-m-shield-check')
+                    ->compact()
+                    ->schema(
+                        collect(self::PERAWATAN_INDICATORS)
+                            ->map(fn (array $meta, string $col) => self::makeIndicatorField($col, $meta[0], $meta[2], $perawatanBadge))
+                            ->values()
+                            ->all()
+                    ),
             ]);
     }
 
     public static function table(Table $table): Table
     {
+        $columns = self::allIndicatorColumns();
+        $yaExpr = implode(' + ', array_map(fn (string $c) => "({$c} = \"Ya\")", $columns));
+        $naExpr = implode(' + ', array_map(fn (string $c) => "({$c} = \"NA\")", $columns));
+        $nonNaExpr = implode(' + ', array_map(fn (string $c) => "(CASE WHEN {$c} != 'NA' THEN 1 ELSE 0 END)", $columns));
+        $yaCaseExpr = implode(' + ', array_map(fn (string $c) => "(CASE WHEN {$c} = 'Ya' THEN 1 ELSE 0 END)", $columns));
+        $tidakCaseExpr = implode(' + ', array_map(fn (string $c) => "(CASE WHEN {$c} = 'Tidak' THEN 1 ELSE 0 END)", $columns));
+        $totalIndicators = count($columns);
+
         return $table
             ->query(
                 AuditBundleIsk::query()
-                    ->with(['ruangAuditKepatuhan'])
+                    ->with(['ruangAuditKepatuhan', 'regPeriksa.pasien'])
                     ->orderBy('tanggal', 'desc')
-                    ->select('audit_bundle_isk.*', DB::raw('CONCAT(ROUND( ((pemasangan_1_indikasi = "Ya") + (pemasangan_2_hand_hygiene = "Ya") + (pemasangan_3_teknik_aseptik = "Ya") + (pemasangan_4_alat_steril = "Ya") + (perawatan_1_hand_hygiene = "Ya") + (perawatan_2_genitalia_dibersihkan = "Ya") + (perawatan_3_fiksasi_kateter = "Ya") + (perawatan_4_tidak_diganti_rutin = "Ya") + (perawatan_5_aliran_steril_tertutup = "Ya") + (perawatan_6_hubungan_kateter_tertutup = "Ya") + (perawatan_7_urine_bag_tidak_di_lantai = "Ya") + (perawatan_8_selang_tidak_terlipat = "Ya") + (perawatan_10_segera_dilepas = "Ya")) / NULLIF( ((pemasangan_1_indikasi != "NA") + (pemasangan_2_hand_hygiene != "NA") + (pemasangan_3_teknik_aseptik != "NA") + (pemasangan_4_alat_steril != "NA") + (perawatan_1_hand_hygiene != "NA") + (perawatan_2_genitalia_dibersihkan != "NA") + (perawatan_3_fiksasi_kateter != "NA") + (perawatan_4_tidak_diganti_rutin != "NA") + (perawatan_5_aliran_steril_tertutup != "NA") + (perawatan_6_hubungan_kateter_tertutup != "NA") + (perawatan_7_urine_bag_tidak_di_lantai != "NA") + (perawatan_8_selang_tidak_terlipat != "NA") + (perawatan_10_segera_dilepas != "NA")), 0) * 100, 2)) as ttl'))
+                    ->select(
+                        'audit_bundle_isk.*',
+                        DB::raw("ROUND(({$yaExpr}) / NULLIF({$totalIndicators} - ({$naExpr}), 0) * 100, 1) as ttl")
+                    )
             )
             ->columns([
                 Tables\Columns\TextColumn::make('tanggal')
-                    ->dateTime()
+                    ->label('Waktu Observasi')
+                    ->dateTime('d M Y, H:i')
+                    ->description(fn ($record): string => Carbon::parse($record->tanggal)->diffForHumans())
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('ruangAuditKepatuhan.nama_ruang')
-                    ->searchable(),
-                ColumnGroup::make('Pemasangan')->columns([
-                Tables\Columns\TextColumn::make('pemasangan_1_indikasi')->label('1. Indikasi pemasangan kateter urin menetap sesuai kebutuhan')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('pemasangan_1_indikasi', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('pemasangan_1_indikasi', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('pemasangan_1_indikasi', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('pemasangan_1_indikasi', '!=', 'NA')->count();
-                            $ya = $query->where('pemasangan_1_indikasi', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('pemasangan_2_hand_hygiene')->label('2. Hand hygiene dilakukan sebelum dan sesudah tindakan')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('pemasangan_2_hand_hygiene', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('pemasangan_2_hand_hygiene', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('pemasangan_2_hand_hygiene', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('pemasangan_2_hand_hygiene', '!=', 'NA')->count();
-                            $ya = $query->where('pemasangan_2_hand_hygiene', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('pemasangan_3_teknik_aseptik')->label('3. Menggunakan teknik aseptik')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('pemasangan_3_teknik_aseptik', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('pemasangan_3_teknik_aseptik', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('pemasangan_3_teknik_aseptik', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('pemasangan_3_teknik_aseptik', '!=', 'NA')->count();
-                            $ya = $query->where('pemasangan_3_teknik_aseptik', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('pemasangan_4_alat_steril')->label('4. Menggunakan alat steril, pelumas steril, dan area kerja bersih')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('pemasangan_4_alat_steril', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('pemasangan_4_alat_steril', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('pemasangan_4_alat_steril', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('pemasangan_4_alat_steril', '!=', 'NA')->count();
-                            $ya = $query->where('pemasangan_4_alat_steril', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                            ]),
-            ColumnGroup::make('Perawatan')->columns([
-                Tables\Columns\TextColumn::make('perawatan_1_hand_hygiene')->label('1. Hand hygiene sebelum dan sesudah memanipulasi kateter/perangkat')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_1_hand_hygiene', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_1_hand_hygiene', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_1_hand_hygiene', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_1_hand_hygiene', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_1_hand_hygiene', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_2_genitalia_dibersihkan')->label('2. Daerah genitalia dibersihkan')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_2_genitalia_dibersihkan', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_2_genitalia_dibersihkan', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_2_genitalia_dibersihkan', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_2_genitalia_dibersihkan', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_2_genitalia_dibersihkan', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_3_fiksasi_kateter')->label('3. Kateter diberikan fiksasi dengan baik')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_3_fiksasi_kateter', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_3_fiksasi_kateter', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_3_fiksasi_kateter', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_3_fiksasi_kateter', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_3_fiksasi_kateter', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_4_tidak_diganti_rutin')->label('4. Tidak dilakukan penggantian kateter secara rutin kecuali terjadi infeksi')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_4_tidak_diganti_rutin', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_4_tidak_diganti_rutin', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_4_tidak_diganti_rutin', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_4_tidak_diganti_rutin', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_4_tidak_diganti_rutin', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_5_aliran_steril_tertutup')->label('5. Sistem aliran urin dipertahankan steril dan tertutup')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_5_aliran_steril_tertutup', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_5_aliran_steril_tertutup', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_5_aliran_steril_tertutup', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_5_aliran_steril_tertutup', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_5_aliran_steril_tertutup', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_6_hubungan_kateter_tertutup')->label('6. Hubungan kateter dengan pipa drainase tidak dibuka kecuali atas indikasi')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_6_hubungan_kateter_tertutup', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_6_hubungan_kateter_tertutup', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_6_hubungan_kateter_tertutup', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_6_hubungan_kateter_tertutup', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_6_hubungan_kateter_tertutup', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_7_urine_bag_tidak_di_lantai')->label('7. Urine bag tidak diletakkan di lantai')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_7_urine_bag_tidak_di_lantai', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_7_urine_bag_tidak_di_lantai', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_7_urine_bag_tidak_di_lantai', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_7_urine_bag_tidak_di_lantai', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_7_urine_bag_tidak_di_lantai', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_8_selang_tidak_terlipat')->label('8. Selang tidak terlipat/tertekuk')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_8_selang_tidak_terlipat', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_8_selang_tidak_terlipat', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_8_selang_tidak_terlipat', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_8_selang_tidak_terlipat', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_8_selang_tidak_terlipat', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('perawatan_10_segera_dilepas')->label('9. Kateter segera dilepas jika sudah tidak dibutuhkan')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('perawatan_10_segera_dilepas', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('perawatan_10_segera_dilepas', 'Tidak')),
-                        Count::make()->label('NA')->query(fn(Builder $query) => $query->where('perawatan_10_segera_dilepas', 'NA')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->where('perawatan_10_segera_dilepas', '!=', 'NA')->count();
-                            $ya = $query->where('perawatan_10_segera_dilepas', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                            ]),
+                    ->label('Ruangan')
+                    ->icon('heroicon-m-building-office-2')
+                    ->weight(FontWeight::SemiBold)
+                    ->description(function ($record): ?HtmlString {
+                        $namaPasien = $record->regPeriksa?->pasien?->nm_pasien;
+                        $noRawat = $record->no_rawat;
+
+                        if (! $namaPasien && ! $noRawat) {
+                            return null;
+                        }
+
+                        $parts = [];
+                        if ($namaPasien) {
+                            $parts[] = '<span class="font-medium text-gray-700 dark:text-gray-300">' . e($namaPasien) . '</span>';
+                        }
+                        if ($noRawat) {
+                            $parts[] = 'No. Rawat: ' . e($noRawat);
+                        }
+
+                        return new HtmlString(implode('<br>', $parts));
+                    })
+                    ->searchable(['ruangAuditKepatuhan.nama_ruang', 'no_rawat', 'regPeriksa.pasien.nm_pasien'])
+                    ->sortable(),
+
+                ColumnGroup::make('Pemasangan',
+                    collect(self::PEMASANGAN_INDICATORS)
+                        ->map(fn (array $meta, string $col) => self::makeIndicatorColumn($col, $meta[1], "{$meta[0]}. {$meta[2]}"))
+                        ->values()
+                        ->all()
+                ),
+
+                ColumnGroup::make('Perawatan',
+                    collect(self::PERAWATAN_INDICATORS)
+                        ->map(fn (array $meta, string $col) => self::makeIndicatorColumn($col, $meta[1], "{$meta[0]}. {$meta[2]}"))
+                        ->values()
+                        ->all()
+                ),
+
                 Tables\Columns\TextColumn::make('ttl')
-                    ->label('Ttl. Nilai (%)')
+                    ->label('Kepatuhan')
+                    ->badge()
+                    ->formatStateUsing(function ($state, $record) use ($columns, $totalIndicators): string {
+                        if ($state === null) {
+                            return 'N/A';
+                        }
+                        $ya = 0;
+                        $na = 0;
+                        foreach ($columns as $col) {
+                            if ($record->{$col} === 'Ya') {
+                                $ya++;
+                            } elseif ($record->{$col} === 'NA') {
+                                $na++;
+                            }
+                        }
+                        $wajib = $totalIndicators - $na;
+                        if ($wajib <= 0) {
+                            return 'N/A';
+                        }
+
+                        return "{$ya}/{$wajib} ({$state}%)";
+                    })
+                    ->color(fn ($state): string => match (true) {
+                        $state === null => 'gray',
+                        (float) $state >= 85 => 'success',
+                        (float) $state >= 75 => 'warning',
+                        default => 'danger',
+                    })
+                    ->alignCenter()
+                    ->sortable()
                     ->summarize([
-                        Summarizer::make()->label('Ya')->using(function (Builder $query) {
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->pemasangan_1_indikasi == 'Ya') $ttl++;
-                                if ($item->pemasangan_2_hand_hygiene == 'Ya') $ttl++;
-                                if ($item->pemasangan_3_teknik_aseptik == 'Ya') $ttl++;
-                                if ($item->pemasangan_4_alat_steril == 'Ya') $ttl++;
-                                if ($item->perawatan_1_hand_hygiene == 'Ya') $ttl++;
-                                if ($item->perawatan_2_genitalia_dibersihkan == 'Ya') $ttl++;
-                                if ($item->perawatan_3_fiksasi_kateter == 'Ya') $ttl++;
-                                if ($item->perawatan_4_tidak_diganti_rutin == 'Ya') $ttl++;
-                                if ($item->perawatan_5_aliran_steril_tertutup == 'Ya') $ttl++;
-                                if ($item->perawatan_6_hubungan_kateter_tertutup == 'Ya') $ttl++;
-                                if ($item->perawatan_7_urine_bag_tidak_di_lantai == 'Ya') $ttl++;
-                                if ($item->perawatan_8_selang_tidak_terlipat == 'Ya') $ttl++;
-                                if ($item->perawatan_10_segera_dilepas == 'Ya') $ttl++;
-                            }
-                            return $ttl;
-                        }),
-                        Summarizer::make()->label('Tidak')->using(function (Builder $query) {
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->pemasangan_1_indikasi == 'Tidak') $ttl++;
-                                if ($item->pemasangan_2_hand_hygiene == 'Tidak') $ttl++;
-                                if ($item->pemasangan_3_teknik_aseptik == 'Tidak') $ttl++;
-                                if ($item->pemasangan_4_alat_steril == 'Tidak') $ttl++;
-                                if ($item->perawatan_1_hand_hygiene == 'Tidak') $ttl++;
-                                if ($item->perawatan_2_genitalia_dibersihkan == 'Tidak') $ttl++;
-                                if ($item->perawatan_3_fiksasi_kateter == 'Tidak') $ttl++;
-                                if ($item->perawatan_4_tidak_diganti_rutin == 'Tidak') $ttl++;
-                                if ($item->perawatan_5_aliran_steril_tertutup == 'Tidak') $ttl++;
-                                if ($item->perawatan_6_hubungan_kateter_tertutup == 'Tidak') $ttl++;
-                                if ($item->perawatan_7_urine_bag_tidak_di_lantai == 'Tidak') $ttl++;
-                                if ($item->perawatan_8_selang_tidak_terlipat == 'Tidak') $ttl++;
-                                if ($item->perawatan_10_segera_dilepas == 'Tidak') $ttl++;
-                            }
-                            return $ttl;
-                        }),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = 0;
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->pemasangan_1_indikasi != 'NA') $total++;
-                                if ($item->pemasangan_1_indikasi == 'Ya') $ttl++;
-                                if ($item->pemasangan_2_hand_hygiene != 'NA') $total++;
-                                if ($item->pemasangan_2_hand_hygiene == 'Ya') $ttl++;
-                                if ($item->pemasangan_3_teknik_aseptik != 'NA') $total++;
-                                if ($item->pemasangan_3_teknik_aseptik == 'Ya') $ttl++;
-                                if ($item->pemasangan_4_alat_steril != 'NA') $total++;
-                                if ($item->pemasangan_4_alat_steril == 'Ya') $ttl++;
-                                if ($item->perawatan_1_hand_hygiene != 'NA') $total++;
-                                if ($item->perawatan_1_hand_hygiene == 'Ya') $ttl++;
-                                if ($item->perawatan_2_genitalia_dibersihkan != 'NA') $total++;
-                                if ($item->perawatan_2_genitalia_dibersihkan == 'Ya') $ttl++;
-                                if ($item->perawatan_3_fiksasi_kateter != 'NA') $total++;
-                                if ($item->perawatan_3_fiksasi_kateter == 'Ya') $ttl++;
-                                if ($item->perawatan_4_tidak_diganti_rutin != 'NA') $total++;
-                                if ($item->perawatan_4_tidak_diganti_rutin == 'Ya') $ttl++;
-                                if ($item->perawatan_5_aliran_steril_tertutup != 'NA') $total++;
-                                if ($item->perawatan_5_aliran_steril_tertutup == 'Ya') $ttl++;
-                                if ($item->perawatan_6_hubungan_kateter_tertutup != 'NA') $total++;
-                                if ($item->perawatan_6_hubungan_kateter_tertutup == 'Ya') $ttl++;
-                                if ($item->perawatan_7_urine_bag_tidak_di_lantai != 'NA') $total++;
-                                if ($item->perawatan_7_urine_bag_tidak_di_lantai == 'Ya') $ttl++;
-                                if ($item->perawatan_8_selang_tidak_terlipat != 'NA') $total++;
-                                if ($item->perawatan_8_selang_tidak_terlipat == 'Ya') $ttl++;
-                                if ($item->perawatan_10_segera_dilepas != 'NA') $total++;
-                                if ($item->perawatan_10_segera_dilepas == 'Ya') $ttl++;
-                            }
-                            return round($total == 0 ? 0 : (($ttl / $total) * 100), 2);
-                        })
-                            ->suffix('%'),
+                        Summarizer::make()->label('Ya')->using(fn (QueryBuilder $query) => (int) ((clone $query)->selectRaw("SUM({$yaCaseExpr}) as agg")->value('agg') ?? 0)),
+                        Summarizer::make()->label('Tidak')->using(fn (QueryBuilder $query) => (int) ((clone $query)->selectRaw("SUM({$tidakCaseExpr}) as agg")->value('agg') ?? 0)),
+                        Summarizer::make()->label('Rata-rata')->using(function (QueryBuilder $query) use ($yaCaseExpr, $nonNaExpr) {
+                            $row = (clone $query)->selectRaw("SUM({$yaCaseExpr}) as total_ya, SUM({$nonNaExpr}) as total_wajib")->first();
+                            $totalWajib = (int) ($row->total_wajib ?? 0);
+                            $totalYa = (int) ($row->total_ya ?? 0);
+
+                            return round($totalWajib === 0 ? 0 : ($totalYa / $totalWajib) * 100, 1);
+                        })->suffix('%'),
                     ]),
             ])
             ->filters([
-                //
-            ])
-            ->headerActions([
-                Tables\Actions\CreateAction::make(),
+                Tables\Filters\Filter::make('tanggal')
+                    ->form([
+                        Forms\Components\DatePicker::make('dari_tanggal')
+                            ->label('Dari Tanggal')
+                            ->native(false),
+                        Forms\Components\DatePicker::make('sampai_tanggal')
+                            ->label('Sampai Tanggal')
+                            ->native(false),
+                    ])
+                    ->query(function (EloquentBuilder $query, array $data): EloquentBuilder {
+                        return $query
+                            ->when(
+                                $data['dari_tanggal'],
+                                fn (EloquentBuilder $query, $date): EloquentBuilder => $query->whereDate('tanggal', '>=', $date),
+                            )
+                            ->when(
+                                $data['sampai_tanggal'],
+                                fn (EloquentBuilder $query, $date): EloquentBuilder => $query->whereDate('tanggal', '<=', $date),
+                            );
+                    }),
+
+                Tables\Filters\SelectFilter::make('id_ruang')
+                    ->label('Ruangan')
+                    ->relationship('ruangAuditKepatuhan', 'nama_ruang')
+                    ->searchable()
+                    ->preload(),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->icon('heroicon-m-pencil-square')
+                    ->modalHeading('Ubah Audit Bundle CAUTI')
+                    ->modalWidth(MaxWidth::ExtraLarge),
+                Tables\Actions\DeleteAction::make()
+                    ->icon('heroicon-m-trash'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getWidgets(): array
+    {
+        return [
+            Widgets\AuditBundleIskStats::class,
+            Widgets\IskChart::class,
+        ];
     }
 
     public static function getPages(): array

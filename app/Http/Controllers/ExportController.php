@@ -199,4 +199,42 @@ class ExportController extends Controller
 
         return $pdf->stream($filename, ['Attachment' => false]);
     }
+
+    public function exportPdfRekapTriwulananCauti(Request $request)
+    {
+        $tahun = (int) $request->input('tahun', date('Y'));
+        $triwulan = (int) $request->input('triwulan', 1);
+        $kdBangsal = $request->input('kd_bangsal') ?: null;
+
+        $service = app(\App\Services\RekapTriwulananCautiService::class);
+        $report = $service->getReportData($tahun, $triwulan, $kdBangsal);
+        $setting = Setting::first();
+
+        $pdf = Pdf::loadView('filament.pages.pdf.rekap-triwulanan-cauti', [
+            'report' => $report,
+            'setting' => $setting,
+        ])->setPaper('a4', 'landscape');
+
+        $filename = 'Rekapitulasi-Triwulanan-CAUTI-TW' . $report['meta']['roman'] . '-' . $tahun . '.pdf';
+
+        return $pdf->stream($filename, ['Attachment' => false]);
+    }
+
+    public function exportExcelRekapTriwulananCauti(Request $request)
+    {
+        $tahun = (int) $request->input('tahun', date('Y'));
+        $triwulan = (int) $request->input('triwulan', 1);
+        $kdBangsal = $request->input('kd_bangsal') ?: null;
+
+        $service = app(\App\Services\RekapTriwulananCautiService::class);
+        $exporter = app(\App\Services\RekapTriwulananCautiExcelExporter::class);
+
+        $report = $service->getReportData($tahun, $triwulan, $kdBangsal);
+        $setting = Setting::first();
+
+        $filePath = $exporter->generate($report, $setting?->nama_instansi);
+        $filename = 'Rekapitulasi_Triwulanan_Audit_Bundle_dan_Laju_ISK_TW' . $report['meta']['roman'] . '_' . $tahun . '.xlsx';
+
+        return response()->download($filePath, $filename)->deleteFileAfterSend(true);
+    }
 }

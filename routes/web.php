@@ -27,3 +27,5 @@ Route::post('/chart/save-image', [ChartController::class, 'saveChartImage'])->na
 Route::get('/export/analisa-rekomendasi/{id}/pdf', [ExportController::class, 'exportPdfAnalisaRekomendasi'])->name('export.analisa-rekomendasi.pdf');
 Route::get('/export/hais-harian/pdf', [ExportController::class, 'exportPdfHaisHarian'])->name('export.hais-harian.pdf');
 Route::get('/export/hais-bulanan/pdf', [ExportController::class, 'exportPdfHaisBulanan'])->name('export.hais-bulanan.pdf');
+Route::get('/export/rekap-triwulanan-cauti/pdf', [ExportController::class, 'exportPdfRekapTriwulananCauti'])->name('export.rekap-triwulanan-cauti.pdf');
+Route::get('/export/rekap-triwulanan-cauti/excel', [ExportController::class, 'exportExcelRekapTriwulananCauti'])->name('export.rekap-triwulanan-cauti.excel');
