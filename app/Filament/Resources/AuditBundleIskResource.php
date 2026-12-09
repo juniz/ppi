@@ -31,7 +31,7 @@ class AuditBundleIskResource extends Resource
     protected static ?string $navigationLabel = 'Bundle CAUTI';
     protected static ?string $modelLabel = 'Audit Bundle CAUTI';
     protected static ?string $pluralModelLabel = 'Audit Bundle CAUTI';
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 30;
 
     private const PEMASANGAN_INDICATORS = [
         'pemasangan_1_indikasi' => ['1', 'P1', 'Indikasi pemasangan kateter urin menetap sesuai kebutuhan'],

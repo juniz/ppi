@@ -237,4 +237,42 @@ class ExportController extends Controller
 
         return response()->download($filePath, $filename)->deleteFileAfterSend(true);
     }
+
+    public function exportPdfRekapTriwulananBundle(Request $request, string $type)
+    {
+        $tahun = (int) $request->input('tahun', date('Y'));
+        $triwulan = (int) $request->input('triwulan', 1);
+        $kdBangsal = $request->input('kd_bangsal') ?: null;
+
+        $service = app(\App\Services\RekapTriwulananBundleService::class);
+        $report = $service->getReportData($type, $tahun, $triwulan, $kdBangsal);
+        $setting = Setting::first();
+
+        $pdf = Pdf::loadView('filament.pages.pdf.rekap-triwulanan-bundle', [
+            'report' => $report,
+            'setting' => $setting,
+        ])->setPaper('a4', 'landscape');
+
+        $filename = 'Rekapitulasi-Triwulanan-' . $report['config']['code'] . '-TW' . $report['meta']['roman'] . '-' . $tahun . '.pdf';
+
+        return $pdf->stream($filename, ['Attachment' => false]);
+    }
+
+    public function exportExcelRekapTriwulananBundle(Request $request, string $type)
+    {
+        $tahun = (int) $request->input('tahun', date('Y'));
+        $triwulan = (int) $request->input('triwulan', 1);
+        $kdBangsal = $request->input('kd_bangsal') ?: null;
+
+        $service = app(\App\Services\RekapTriwulananBundleService::class);
+        $exporter = app(\App\Services\RekapTriwulananBundleExcelExporter::class);
+
+        $report = $service->getReportData($type, $tahun, $triwulan, $kdBangsal);
+        $setting = Setting::first();
+
+        $filePath = $exporter->generate($report, $setting?->nama_instansi);
+        $filename = 'Rekapitulasi_Triwulanan_Bundle_' . $report['config']['code'] . '_TW' . $report['meta']['roman'] . '_' . $tahun . '.xlsx';
+
+        return response()->download($filePath, $filename)->deleteFileAfterSend(true);
+    }
 }

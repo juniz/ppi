@@ -12,7 +12,7 @@ class RekapTriwulananCauti extends Page
     protected static ?string $navigationLabel = 'Rekap Triwulanan CAUTI';
     protected static ?string $title = 'Rekapitulasi Triwulanan Audit Bundle & Laju ISK (CAUTI)';
     protected static ?string $slug = 'rekap-triwulanan-cauti';
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 31;
 
     protected static string $view = 'filament.pages.rekap-triwulanan-cauti';
 

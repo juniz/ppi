@@ -24,7 +24,7 @@ class AuditBundleVapResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
     protected static ?string $navigationGroup = 'Laporan Bundle';
     protected static ?string $navigationLabel = 'Bundle VAP';
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 50;
 
     public static function form(Form $form): Form
     {

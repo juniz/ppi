@@ -29,3 +29,5 @@ Route::get('/export/hais-harian/pdf', [ExportController::class, 'exportPdfHaisHa
 Route::get('/export/hais-bulanan/pdf', [ExportController::class, 'exportPdfHaisBulanan'])->name('export.hais-bulanan.pdf');
 Route::get('/export/rekap-triwulanan-cauti/pdf', [ExportController::class, 'exportPdfRekapTriwulananCauti'])->name('export.rekap-triwulanan-cauti.pdf');
 Route::get('/export/rekap-triwulanan-cauti/excel', [ExportController::class, 'exportExcelRekapTriwulananCauti'])->name('export.rekap-triwulanan-cauti.excel');
+Route::get('/export/rekap-triwulanan-bundle/{type}/pdf', [ExportController::class, 'exportPdfRekapTriwulananBundle'])->name('export.rekap-triwulanan-bundle.pdf');
+Route::get('/export/rekap-triwulanan-bundle/{type}/excel', [ExportController::class, 'exportExcelRekapTriwulananBundle'])->name('export.rekap-triwulanan-bundle.excel');
