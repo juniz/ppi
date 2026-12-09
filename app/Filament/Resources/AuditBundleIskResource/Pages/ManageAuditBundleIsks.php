@@ -16,6 +16,11 @@ class ManageAuditBundleIsks extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('rekap_triwulanan')
+                ->label('Rekap Triwulanan')
+                ->icon('heroicon-m-chart-bar-square')
+                ->color('info')
+                ->url(fn (): string => \App\Filament\Pages\RekapTriwulananBundle::getUrl(['type' => 'cauti'])),
             Actions\CreateAction::make()
                 ->label('Catat Audit Baru')
                 ->icon('heroicon-m-plus')

@@ -9,6 +9,7 @@ abstract class BaseRekapTriwulananBundle extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-chart-bar-square';
     protected static ?string $navigationGroup = 'Laporan Bundle';
+    protected static bool $shouldRegisterNavigation = false;
     protected static string $view = 'filament.pages.rekap-triwulanan-bundle';
 
     protected static string $bundleType = '';

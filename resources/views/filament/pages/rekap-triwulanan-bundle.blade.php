@@ -161,6 +161,18 @@
         .dark .cauti-table tbody tr:hover td {
             background: rgba(255, 255, 255, 0.03);
         }
+        .cauti-group-row td {
+            background: #eff6ff !important;
+            color: #1e3a8a !important;
+            font-weight: 700;
+            font-size: 0.78rem;
+            letter-spacing: 0.02em;
+            padding: 0.5rem 0.75rem !important;
+        }
+        .dark .cauti-group-row td {
+            background: rgba(30, 58, 138, 0.35) !important;
+            color: #93c5fd !important;
+        }
         .cauti-total-row td {
             background: #f1f5f9 !important;
             color: #0f172a !important;
@@ -209,6 +221,20 @@
     </style>
 
     <div class="space-y-6">
+        @if(method_exists($this, 'getBundleTypes'))
+            <x-filament::tabs label="Pilih Jenis Bundle">
+                @foreach($this->getBundleTypes() as $bKey => $bLabel)
+                    <x-filament::tabs.item
+                        :active="$type === $bKey"
+                        wire:click="$set('type', '{{ $bKey }}')"
+                        icon="heroicon-m-clipboard-document-list"
+                    >
+                        {{ $bLabel }}
+                    </x-filament::tabs.item>
+                @endforeach
+            </x-filament::tabs>
+        @endif
+
         {{-- Filter & Export Toolbar --}}
         <x-filament::section>
             <div class="cauti-filter-grid">
@@ -382,29 +408,85 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($elemen['items'] as $item)
-                                <tr>
-                                    <td style="text-align: center; font-weight: 600;">{{ $item['no'] }}</td>
-                                    <td>{{ $item['label'] }}</td>
-                                    <td style="text-align: center;">{{ number_format($item['m1_ya']) }}</td>
-                                    <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m1_total']) }}</td>
-                                    <td style="text-align: center;">{{ number_format($item['m2_ya']) }}</td>
-                                    <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m2_total']) }}</td>
-                                    <td style="text-align: center;">{{ number_format($item['m3_ya']) }}</td>
-                                    <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m3_total']) }}</td>
-                                    <td style="text-align: center; font-weight: 700;">{{ number_format($item['total_ya']) }}</td>
-                                    <td style="text-align: center; font-weight: 600;">{{ number_format($item['total_dinilai']) }}</td>
-                                    <td style="text-align: center;">
-                                        @if($item['total_dinilai'] === 0)
-                                            <span class="cauti-pill cauti-pill-gray">0.0%</span>
-                                        @elseif($item['capaian'] >= 85)
-                                            <span class="cauti-pill cauti-pill-ok">{{ number_format($item['capaian'], 1) }}%</span>
-                                        @else
-                                            <span class="cauti-pill cauti-pill-bad">{{ number_format($item['capaian'], 1) }}%</span>
-                                        @endif
-                                    </td>
+                            @if(isset($elemen['pemasangan']))
+                                <tr class="cauti-group-row">
+                                    <td colspan="11">I. BUNDLE PEMASANGAN (INSERSI KATETER URIN MENETAP)</td>
                                 </tr>
-                            @endforeach
+                                @foreach($elemen['pemasangan'] as $item)
+                                    <tr>
+                                        <td style="text-align: center; font-weight: 600;">{{ $item['no'] }}</td>
+                                        <td>{{ $item['label'] }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m1_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m1_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m2_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m2_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m3_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m3_total']) }}</td>
+                                        <td style="text-align: center; font-weight: 700;">{{ number_format($item['total_ya']) }}</td>
+                                        <td style="text-align: center; font-weight: 600;">{{ number_format($item['total_dinilai']) }}</td>
+                                        <td style="text-align: center;">
+                                            @if($item['total_dinilai'] === 0)
+                                                <span class="cauti-pill cauti-pill-gray">0.0%</span>
+                                            @elseif($item['capaian'] >= 85)
+                                                <span class="cauti-pill cauti-pill-ok">{{ number_format($item['capaian'], 1) }}%</span>
+                                            @else
+                                                <span class="cauti-pill cauti-pill-bad">{{ number_format($item['capaian'], 1) }}%</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+
+                                <tr class="cauti-group-row">
+                                    <td colspan="11">II. BUNDLE PERAWATAN (MAINTENANCE KATETER URIN MENETAP)</td>
+                                </tr>
+                                @foreach($elemen['perawatan'] as $item)
+                                    <tr>
+                                        <td style="text-align: center; font-weight: 600;">{{ $item['no'] }}</td>
+                                        <td>{{ $item['label'] }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m1_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m1_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m2_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m2_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m3_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m3_total']) }}</td>
+                                        <td style="text-align: center; font-weight: 700;">{{ number_format($item['total_ya']) }}</td>
+                                        <td style="text-align: center; font-weight: 600;">{{ number_format($item['total_dinilai']) }}</td>
+                                        <td style="text-align: center;">
+                                            @if($item['total_dinilai'] === 0)
+                                                <span class="cauti-pill cauti-pill-gray">0.0%</span>
+                                            @elseif($item['capaian'] >= 85)
+                                                <span class="cauti-pill cauti-pill-ok">{{ number_format($item['capaian'], 1) }}%</span>
+                                            @else
+                                                <span class="cauti-pill cauti-pill-bad">{{ number_format($item['capaian'], 1) }}%</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @else
+                                @foreach($elemen['items'] as $item)
+                                    <tr>
+                                        <td style="text-align: center; font-weight: 600;">{{ $item['no'] }}</td>
+                                        <td>{{ $item['label'] }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m1_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m1_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m2_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m2_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($item['m3_ya']) }}</td>
+                                        <td style="text-align: center; opacity: 0.75;">{{ number_format($item['m3_total']) }}</td>
+                                        <td style="text-align: center; font-weight: 700;">{{ number_format($item['total_ya']) }}</td>
+                                        <td style="text-align: center; font-weight: 600;">{{ number_format($item['total_dinilai']) }}</td>
+                                        <td style="text-align: center;">
+                                            @if($item['total_dinilai'] === 0)
+                                                <span class="cauti-pill cauti-pill-gray">0.0%</span>
+                                            @elseif($item['capaian'] >= 85)
+                                                <span class="cauti-pill cauti-pill-ok">{{ number_format($item['capaian'], 1) }}%</span>
+                                            @else
+                                                <span class="cauti-pill cauti-pill-bad">{{ number_format($item['capaian'], 1) }}%</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @endif
 
                             <tr class="cauti-total-row">
                                 <td colspan="2">TOTAL KESELURUHAN ITEM PENILAIAN</td>

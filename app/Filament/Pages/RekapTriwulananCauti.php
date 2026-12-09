@@ -9,6 +9,7 @@ class RekapTriwulananCauti extends Page
 {
     protected static ?string $navigationIcon = 'heroicon-o-chart-bar-square';
     protected static ?string $navigationGroup = 'Laporan Bundle';
+    protected static bool $shouldRegisterNavigation = false;
     protected static ?string $navigationLabel = 'Rekap Triwulanan CAUTI';
     protected static ?string $title = 'Rekapitulasi Triwulanan Audit Bundle & Laju ISK (CAUTI)';
     protected static ?string $slug = 'rekap-triwulanan-cauti';

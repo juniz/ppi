@@ -14,7 +14,11 @@ class ManageAuditBundlePlabsis extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            // Actions\CreateAction::make(),
+            Actions\Action::make('rekap_triwulanan')
+                ->label('Rekap Triwulanan')
+                ->icon('heroicon-m-chart-bar-square')
+                ->color('info')
+                ->url(fn (): string => \App\Filament\Pages\RekapTriwulananBundle::getUrl(['type' => 'plabsi'])),
         ];
     }
 
