@@ -149,7 +149,7 @@ class AuditBundleIdoResource extends Resource
         return $table
             ->query(
                 AuditBundleIdo::query()
-                    ->with(['ruangAuditKepatuhan', 'regPeriksa.pasien'])
+                    ->with(['ruangAuditKepatuhan', 'regPeriksa.pasien', 'regPeriksa.latestKamarInap.kamar.bangsal'])
                     ->orderBy('tanggal', 'desc')
                     ->select(
                         'audit_bundle_ido.*',
@@ -164,20 +164,24 @@ class AuditBundleIdoResource extends Resource
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('ruangAuditKepatuhan.nama_ruang')
-                    ->label('Ruangan')
+                    ->label('Unit Audit / Bangsal')
                     ->icon('heroicon-m-building-office-2')
                     ->weight(FontWeight::SemiBold)
                     ->description(function ($record): ?HtmlString {
                         $namaPasien = $record->regPeriksa?->pasien?->nm_pasien;
+                        $bangsal = $record->regPeriksa?->latestKamarInap?->kamar?->bangsal?->nm_bangsal;
                         $noRawat = $record->no_rawat;
 
-                        if (! $namaPasien && ! $noRawat) {
+                        if (! $namaPasien && ! $noRawat && ! $bangsal) {
                             return null;
                         }
 
                         $parts = [];
                         if ($namaPasien) {
                             $parts[] = '<span class="font-medium text-gray-700 dark:text-gray-300">' . e($namaPasien) . '</span>';
+                        }
+                        if ($bangsal) {
+                            $parts[] = '<span class="text-xs font-medium text-primary-600 dark:text-primary-400">Bangsal: ' . e($bangsal) . '</span>';
                         }
                         if ($noRawat) {
                             $parts[] = 'No. Rawat: ' . e($noRawat);
@@ -258,8 +262,20 @@ class AuditBundleIdoResource extends Resource
                             );
                     }),
 
+                Tables\Filters\SelectFilter::make('kd_bangsal')
+                    ->label('Bangsal Rawat Inap')
+                    ->options(fn () => DB::table('bangsal')->where('kd_bangsal', '!=', '-')->orderBy('nm_bangsal')->pluck('nm_bangsal', 'kd_bangsal')->all())
+                    ->searchable()
+                    ->query(function (EloquentBuilder $query, array $data): EloquentBuilder {
+                        if (empty($data['value'])) {
+                            return $query;
+                        }
+
+                        return $query->whereHas('regPeriksa.kamarInaps.kamar', fn (EloquentBuilder $q) => $q->where('kd_bangsal', $data['value']));
+                    }),
+
                 Tables\Filters\SelectFilter::make('id_ruang')
-                    ->label('Ruangan')
+                    ->label('Unit Audit (Pemasangan)')
                     ->relationship('ruangAuditKepatuhan', 'nama_ruang')
                     ->searchable()
                     ->preload(),

@@ -58,6 +58,18 @@ class RegPeriksa extends Model
         return $this->belongsTo(Penjab::class, 'kd_pj', 'kd_pj');
     }
 
+    public function kamarInaps()
+    {
+        return $this->hasMany(KamarInap::class, 'no_rawat', 'no_rawat');
+    }
+
+    public function latestKamarInap()
+    {
+        return $this->hasOne(KamarInap::class, 'no_rawat', 'no_rawat')
+            ->orderBy('tgl_masuk', 'desc')
+            ->orderBy('jam_masuk', 'desc');
+    }
+
     public function poliklinik()
     {
         return $this->belongsTo(Poliklinik::class, 'kd_poli', 'kd_poli');
