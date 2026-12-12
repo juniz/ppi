@@ -135,7 +135,7 @@ class Ranap extends Page implements HasTable
                 TextColumn::make('tgl_keluar')
                     ->label('Tgl Keluar')
                     ->formatStateUsing(function ($state) {
-                        return ($state && $state != '0000-00-00') 
+                        return ($state && $state != '0000-00-00')
                             ? date('d-m-Y', strtotime($state))
                             : '';
                     })
@@ -148,7 +148,7 @@ class Ranap extends Page implements HasTable
                     ->alignCenter()
                     ->tooltip('Status pengisian HAIs hari ini')
                     ->boolean()
-                    ->getStateUsing(fn ($record): bool => (int) ($record->hais_today_count ?? 0) > 0)
+                    ->getStateUsing(fn($record): bool => (int) ($record->hais_today_count ?? 0) > 0)
                     ->trueIcon('heroicon-o-check-circle')
                     ->falseIcon('heroicon-o-x-circle')
                     ->trueColor('success')
@@ -160,7 +160,7 @@ class Ranap extends Page implements HasTable
                     Action::make('input_hais')
                         ->label('Input HAIs')
                         ->icon('heroicon-o-clipboard-document-list')
-                        ->modalHeading(fn (KamarInap $record) => new HtmlString("
+                        ->modalHeading(fn(KamarInap $record) => new HtmlString("
                             <div>
                                 <h2 class='text-xl font-bold tracking-tight'>Input HAIs</h2>
                                 <p class='mt-1 text-gray-600'>
@@ -170,182 +170,182 @@ class Ranap extends Page implements HasTable
                         "))
                         ->form([
                             Grid::make([
-                                'default' => 1,    
-                                'sm' => 2,         
+                                'default' => 1,
+                                'sm' => 2,
                                 'lg' => 4          // Ubah menjadi 4 kolom
                             ])
-                            ->schema([
-                                // Kolom 1: Data Umum
-                                Section::make('Data Umum')
-                                    ->schema([
-                                        DatePicker::make('tanggal')
-                                            ->label('Tanggal')
-                                            ->default(now())
-                                            ->required(),
-                                        TextInput::make('ANTIBIOTIK')
-                                            ->label('Antibiotik')
-                                            ->default('-')
-                                            ->required(),
-                                        Select::make('DEKU')
-                                            ->label('Dekubitus')
-                                            ->options([
-                                                'TIDAK' => 'TIDAK',
-                                                'IYA' => 'IYA'
-                                            ])
-                                            ->default('TIDAK')
-                                            ->required(),
-                                        Grid::make(2)
-                                            ->schema([
-                                                Select::make('ETT')
-                                                    ->label('ETT')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('CVL')
-                                                    ->label('CVL')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('IVL')
-                                                    ->label('IVL')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('UC')
-                                                    ->label('UC')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                            ]),
-                                    ])
-                                    ->columnSpan(['lg' => 1]),
+                                ->schema([
+                                    // Kolom 1: Data Umum
+                                    Section::make('Data Umum')
+                                        ->schema([
+                                            DatePicker::make('tanggal')
+                                                ->label('Tanggal')
+                                                ->default(now())
+                                                ->required(),
+                                            TextInput::make('ANTIBIOTIK')
+                                                ->label('Antibiotik')
+                                                ->default('-')
+                                                ->required(),
+                                            Select::make('DEKU')
+                                                ->label('Dekubitus')
+                                                ->options([
+                                                    'TIDAK' => 'TIDAK',
+                                                    'IYA' => 'IYA'
+                                                ])
+                                                ->default('TIDAK')
+                                                ->required(),
+                                            Grid::make(2)
+                                                ->schema([
+                                                    Select::make('ETT')
+                                                        ->label('ETT')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('CVL')
+                                                        ->label('CVL')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('IVL')
+                                                        ->label('IVL')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('UC')
+                                                        ->label('UC')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                ]),
+                                        ])
+                                        ->columnSpan(['lg' => 1]),
 
-                                // Kolom 2: Infeksi RS
-                                Section::make('Infeksi RS')
-                                    ->schema([
-                                        Grid::make(2)
-                                            ->schema([
-                                                Select::make('VAP')
-                                                    ->label('VAP')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('IAD')
-                                                    ->label('IAD')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('PLEB')
-                                                    ->label('PLEB')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('ISK')
-                                                    ->label('CAUTI')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('ILO')
-                                                    ->label('ILO')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('HAP')
-                                                    ->label('HAP')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('Tinea')
-                                                    ->label('Tinea')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                                Select::make('Scabies')
-                                                    ->label('Scabies')
-                                                    ->options([
-                                                        0 => 'TIDAK',
-                                                        1 => 'YA'
-                                                    ])
-                                                    ->default(0),
-                                            ]),
-                                    ])
-                                    ->columnSpan(['lg' => 1]),
+                                    // Kolom 2: Infeksi RS
+                                    Section::make('Infeksi RS')
+                                        ->schema([
+                                            Grid::make(2)
+                                                ->schema([
+                                                    Select::make('VAP')
+                                                        ->label('VAP')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('IAD')
+                                                        ->label('IAD')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('PLEB')
+                                                        ->label('PLEB')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('ISK')
+                                                        ->label('CAUTI')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('ILO')
+                                                        ->label('ILO')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('HAP')
+                                                        ->label('HAP')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('Tinea')
+                                                        ->label('Tinea')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                    Select::make('Scabies')
+                                                        ->label('Scabies')
+                                                        ->options([
+                                                            0 => 'TIDAK',
+                                                            1 => 'YA'
+                                                        ])
+                                                        ->default(0),
+                                                ]),
+                                        ])
+                                        ->columnSpan(['lg' => 1]),
 
-                                // Kolom 3: Kultur
-                                Section::make('Kultur')
-                                    ->schema([
-                                        TextInput::make('SPUTUM')
-                                            ->label('Sputum'),
-                                        TextInput::make('DARAH')
-                                            ->label('Darah'),
-                                        TextInput::make('URINE')
-                                            ->label('Urine'),
-                                    ])
-                                    ->columnSpan(['lg' => 1]),
+                                    // Kolom 3: Kultur
+                                    Section::make('Kultur')
+                                        ->schema([
+                                            TextInput::make('SPUTUM')
+                                                ->label('Sputum'),
+                                            TextInput::make('DARAH')
+                                                ->label('Darah'),
+                                            TextInput::make('URINE')
+                                                ->label('Urine'),
+                                        ])
+                                        ->columnSpan(['lg' => 1]),
 
-                                // Kolom 4: Status Pengisian HAIs
-                                Section::make('Status Pengisian HAIs')
-                                    ->schema([
-                                        Placeholder::make('status_hais')
-                                            ->content(function (KamarInap $record): HtmlString {
-                                                $tglMasuk = Carbon::parse($record->tgl_masuk);
-                                                $tglKeluar = $record->tgl_keluar && $record->tgl_keluar != '0000-00-00'
-                                                    ? Carbon::parse($record->tgl_keluar)
-                                                    : Carbon::today();
+                                    // Kolom 4: Status Pengisian HAIs
+                                    Section::make('Status Pengisian HAIs')
+                                        ->schema([
+                                            Placeholder::make('status_hais')
+                                                ->content(function (KamarInap $record): HtmlString {
+                                                    $tglMasuk = Carbon::parse($record->tgl_masuk);
+                                                    $tglKeluar = $record->tgl_keluar && $record->tgl_keluar != '0000-00-00'
+                                                        ? Carbon::parse($record->tgl_keluar)
+                                                        : Carbon::today();
 
-                                                // Satu batch query — tidak loop query per hari
-                                                $existingDates = \App\Models\DataHais::query()
-                                                    ->where('no_rawat', $record->no_rawat)
-                                                    ->whereBetween('tanggal', [
-                                                        $tglMasuk->format('Y-m-d'),
-                                                        $tglKeluar->format('Y-m-d'),
-                                                    ])
-                                                    ->pluck('tanggal')
-                                                    ->map(fn ($t) => Carbon::parse($t)->format('Y-m-d'))
-                                                    ->flip()
-                                                    ->all();
+                                                    // Satu batch query — tidak loop query per hari
+                                                    $existingDates = \App\Models\DataHais::query()
+                                                        ->where('no_rawat', $record->no_rawat)
+                                                        ->whereBetween('tanggal', [
+                                                            $tglMasuk->format('Y-m-d'),
+                                                            $tglKeluar->format('Y-m-d'),
+                                                        ])
+                                                        ->pluck('tanggal')
+                                                        ->map(fn($t) => Carbon::parse($t)->format('Y-m-d'))
+                                                        ->flip()
+                                                        ->all();
 
-                                                $iconCheck = '<svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" style="color:#10b981"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>';
-                                                $iconX     = '<svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" style="color:#ef4444"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>';
+                                                    $iconCheck = '<svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" style="color:#10b981"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>';
+                                                    $iconX = '<svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" style="color:#ef4444"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>';
 
-                                                $html = '<div class="space-y-2">';
-                                                for ($date = clone $tglMasuk; $date->lte($tglKeluar); $date->addDay()) {
-                                                    $key    = $date->format('Y-m-d');
-                                                    $exists = array_key_exists($key, $existingDates);
-                                                    $html  .= '<div class="flex items-center gap-2">'
-                                                        . ($exists ? $iconCheck : $iconX)
-                                                        . '<span class="' . ($exists ? 'text-success-600' : 'text-danger-600') . '">'
-                                                        . $date->format('d/m/Y') . '</span></div>';
-                                                }
-                                                $html .= '</div>';
+                                                    $html = '<div class="space-y-2">';
+                                                    for ($date = clone $tglMasuk; $date->lte($tglKeluar); $date->addDay()) {
+                                                        $key = $date->format('Y-m-d');
+                                                        $exists = array_key_exists($key, $existingDates);
+                                                        $html .= '<div class="flex items-center gap-2">'
+                                                            . ($exists ? $iconCheck : $iconX)
+                                                            . '<span class="' . ($exists ? 'text-success-600' : 'text-danger-600') . '">'
+                                                            . $date->format('d/m/Y') . '</span></div>';
+                                                    }
+                                                    $html .= '</div>';
 
-                                                return new HtmlString($html);
-                                            }),
-                                    ])
-                                    ->columnSpan(['lg' => 1]),
-                            ])
+                                                    return new HtmlString($html);
+                                                }),
+                                        ])
+                                        ->columnSpan(['lg' => 1]),
+                                ])
                         ])
                         ->action(function (array $data, KamarInap $record): void {
                             try {
@@ -379,7 +379,7 @@ class Ranap extends Page implements HasTable
                                     ],
                                     $updateData
                                 );
-                                
+
                                 Notification::make()
                                     ->title('Data HAIs berhasil disimpan')
                                     ->success()
@@ -397,12 +397,12 @@ class Ranap extends Page implements HasTable
                         ->modalSubmitActionLabel('Simpan')
                         ->modalCancelActionLabel('Batal'),
                     Action::make('input_bundle_iadp')
-                        ->label('Bundle IADP (Plebitis)')
+                        ->label('Bundle IADP')
                         ->icon('heroicon-o-clipboard-document-check')
                         ->form([
                             Forms\Components\Placeholder::make('info_pasien_bangsal')
                                 ->label('')
-                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->content(fn(KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
                                 ->columnSpanFull(),
                             Forms\Components\Select::make('nik')
                                 ->label('Petugas / Pegawai')
@@ -457,7 +457,7 @@ class Ranap extends Page implements HasTable
                         ->form([
                             Forms\Components\Placeholder::make('info_pasien_bangsal')
                                 ->label('')
-                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->content(fn(KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
                                 ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
                                 ->label('Unit Audit / Pemasangan')
@@ -502,9 +502,9 @@ class Ranap extends Page implements HasTable
                                 // Set data untuk disimpan
                                 $data['tanggal'] = date('Y-m-d H:i:s');
                                 $data['no_rawat'] = $record->no_rawat;
-                                
+
                                 \App\Models\AuditBundleIdo::create($data);
-                                
+
                                 Notification::make()
                                     ->title('Bundle IDO berhasil disimpan')
                                     ->success()
@@ -523,7 +523,7 @@ class Ranap extends Page implements HasTable
                         ->form([
                             Forms\Components\Placeholder::make('info_pasien_bangsal')
                                 ->label('')
-                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->content(fn(KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
                                 ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
                                 ->label('Unit Audit / Pemasangan')
@@ -531,7 +531,7 @@ class Ranap extends Page implements HasTable
                                 ->options(DB::table('ruang_audit_kepatuhan')->pluck('nama_ruang', 'id_ruang'))
                                 ->required()
                                 ->columnSpanFull(),
-                            
+
                             Forms\Components\Section::make('Pemasangan')
                                 ->schema([
                                     Forms\Components\Select::make('pemasangan_1_indikasi')
@@ -597,9 +597,9 @@ class Ranap extends Page implements HasTable
                                 // Set data untuk disimpan
                                 $data['tanggal'] = date('Y-m-d H:i:s');
                                 $data['no_rawat'] = $record->no_rawat;
-                                
+
                                 \App\Models\AuditBundleIsk::create($data);
-                                
+
                                 Notification::make()
                                     ->title('Bundle CAUTI berhasil disimpan')
                                     ->success()
@@ -618,7 +618,7 @@ class Ranap extends Page implements HasTable
                         ->form([
                             Forms\Components\Placeholder::make('info_pasien_bangsal')
                                 ->label('')
-                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->content(fn(KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
                                 ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
                                 ->label('Unit Audit / Pemasangan')
@@ -670,9 +670,9 @@ class Ranap extends Page implements HasTable
                             try {
                                 $data['tanggal'] = date('Y-m-d H:i:s');
                                 $data['no_rawat'] = $record->no_rawat;
-                                
+
                                 \App\Models\AuditBundleVap::create($data);
-                                
+
                                 Notification::make()
                                     ->title('Bundle VAP berhasil disimpan')
                                     ->success()
@@ -691,14 +691,14 @@ class Ranap extends Page implements HasTable
                         ->form([
                             Forms\Components\Placeholder::make('info_pasien_bangsal')
                                 ->label('')
-                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->content(fn(KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
                                 ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
                                 ->label('Unit Audit / Pemasangan')
                                 ->helperText('Pilih unit tempat tindakan/pemasangan alat dilakukan. Bangsal rawat inap pasien tercatat otomatis.')
                                 ->options(DB::table('ruang_audit_kepatuhan')->pluck('nama_ruang', 'id_ruang'))
                                 ->required(),
-                            
+
                             Forms\Components\Section::make('Saat Pemasangan')
                                 ->description('Tahap 1-5 dilakukan saat pemasangan')
                                 ->schema([
@@ -763,9 +763,9 @@ class Ranap extends Page implements HasTable
                             try {
                                 $data['tanggal'] = date('Y-m-d H:i:s');
                                 $data['no_rawat'] = $record->no_rawat;
-                                
+
                                 \App\Models\AuditBundlePlabsi::create($data);
-                                
+
                                 Notification::make()
                                     ->title('Bundle PLABSI berhasil disimpan')
                                     ->success()
@@ -786,11 +786,11 @@ class Ranap extends Page implements HasTable
                                 ->schema([
                                     TextInput::make('no_rm')
                                         ->label('No. RM')
-                                        ->default(fn ($record) => $record->no_rkm_medis)
+                                        ->default(fn($record) => $record->no_rkm_medis)
                                         ->disabled(),
                                     TextInput::make('nama_pasien')
                                         ->label('Nama Pasien')
-                                        ->default(fn ($record) => $record->nm_pasien)
+                                        ->default(fn($record) => $record->nm_pasien)
                                         ->disabled(),
                                 ]),
                             Section::make('Pindah Kamar')
@@ -863,7 +863,7 @@ class Ranap extends Page implements HasTable
 
                             } catch (\Exception $e) {
                                 DB::rollBack();
-                                
+
                                 Notification::make()
                                     ->title('Gagal pindah kamar')
                                     ->body($e->getMessage())
@@ -876,7 +876,7 @@ class Ranap extends Page implements HasTable
                         ->label('Pemulangan Pasien')
                         ->icon('heroicon-o-arrow-right-circle')
                         ->modalWidth(MaxWidth::SevenExtraLarge)
-                        ->modalHeading(fn (KamarInap $record): string => "Pemulangan Pasien: {$record->nm_pasien} ({$record->no_rawat})")
+                        ->modalHeading(fn(KamarInap $record): string => "Pemulangan Pasien: {$record->nm_pasien} ({$record->no_rawat})")
                         ->form([
                             Split::make([
                                 // Kolom Kiri
@@ -886,11 +886,11 @@ class Ranap extends Page implements HasTable
                                             ->schema([
                                                 TextInput::make('no_rawat')
                                                     ->label('No Rawat')
-                                                    ->default(fn ($record) => $record->no_rawat)
+                                                    ->default(fn($record) => $record->no_rawat)
                                                     ->disabled(),
                                                 TextInput::make('nm_pasien')
                                                     ->label('Nama Pasien')
-                                                    ->default(fn ($record) => $record->nm_pasien)
+                                                    ->default(fn($record) => $record->nm_pasien)
                                                     ->disabled(),
                                             ])
                                             ->columns(2),
@@ -944,18 +944,18 @@ class Ranap extends Page implements HasTable
                                                         $tglKeluar->format('Y-m-d'),
                                                     ])
                                                     ->pluck('tanggal')
-                                                    ->map(fn ($t) => Carbon::parse($t)->format('Y-m-d'))
+                                                    ->map(fn($t) => Carbon::parse($t)->format('Y-m-d'))
                                                     ->flip()
                                                     ->all();
 
                                                 $iconCheck = '<svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" style="color:#10b981"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>';
-                                                $iconX     = '<svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" style="color:#ef4444"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>';
+                                                $iconX = '<svg class="w-5 h-5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" style="color:#ef4444"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>';
 
                                                 $html = '<div class="space-y-2">';
                                                 for ($date = clone $tglMasuk; $date->lte($tglKeluar); $date->addDay()) {
-                                                    $key    = $date->format('Y-m-d');
+                                                    $key = $date->format('Y-m-d');
                                                     $exists = array_key_exists($key, $existingDates);
-                                                    $html  .= '<div class="flex items-center gap-2">'
+                                                    $html .= '<div class="flex items-center gap-2">'
                                                         . ($exists ? $iconCheck : $iconX)
                                                         . '<span class="' . ($exists ? 'text-success-600' : 'text-danger-600') . '">'
                                                         . $date->format('d/m/Y') . '</span></div>';
@@ -990,10 +990,10 @@ class Ranap extends Page implements HasTable
                                     ->send();
                             }
                         }),
-                        Action::make('ubah_status')
-                            ->label('Ubah Status')
-                            ->icon('heroicon-o-pencil-square')
-                            ->modalHeading(fn (KamarInap $record) => new HtmlString("
+                    Action::make('ubah_status')
+                        ->label('Ubah Status')
+                        ->icon('heroicon-o-pencil-square')
+                        ->modalHeading(fn(KamarInap $record) => new HtmlString("
                                 <div>
                                     <h2 class='text-xl font-bold tracking-tight'>Ubah Status Pulang</h2>
                                     <p class='mt-1 text-gray-600'>
@@ -1002,38 +1002,38 @@ class Ranap extends Page implements HasTable
                                     </p>
                                 </div>
                             "))
-                            ->form([
-                                Select::make('stts_pulang')
-                                    ->label('Status Pulang')
-                                    ->options([
-                                        '-' => '-',
-                                        'Pindah Kamar' => 'Pindah Kamar',
-                                        'Sehat' => 'Sehat',
-                                        'Rujuk' => 'Rujuk',
-                                        'APS' => 'APS',
-                                        '+' => '+',
-                                        'Meninggal' => 'Meninggal',
-                                        'Membaik' => 'Membaik',
-                                        'Pulang Paksa' => 'Pulang Paksa',
-                                        'Status Belum Lengkap' => 'Status Belum Lengkap',
-                                        'Atas Persetujuan Dokter' => 'Atas Persetujuan Dokter',
-                                        'Atas Permintaan Sendiri' => 'Atas Permintaan Sendiri',
-                                        'Isoman' => 'Isoman',
-                                        'Lain-lain' => 'Lain-lain'
-                                    ])
-                                    ->required()
-                            ])
-                            ->action(function (array $data, KamarInap $record): void {
-                                DB::table('kamar_inap')
-                                    ->where('no_rawat', $record->no_rawat)
-                                    ->where('kd_kamar', $record->kd_kamar)
-                                    ->update(['stts_pulang' => $data['stts_pulang']]);
+                        ->form([
+                            Select::make('stts_pulang')
+                                ->label('Status Pulang')
+                                ->options([
+                                    '-' => '-',
+                                    'Pindah Kamar' => 'Pindah Kamar',
+                                    'Sehat' => 'Sehat',
+                                    'Rujuk' => 'Rujuk',
+                                    'APS' => 'APS',
+                                    '+' => '+',
+                                    'Meninggal' => 'Meninggal',
+                                    'Membaik' => 'Membaik',
+                                    'Pulang Paksa' => 'Pulang Paksa',
+                                    'Status Belum Lengkap' => 'Status Belum Lengkap',
+                                    'Atas Persetujuan Dokter' => 'Atas Persetujuan Dokter',
+                                    'Atas Permintaan Sendiri' => 'Atas Permintaan Sendiri',
+                                    'Isoman' => 'Isoman',
+                                    'Lain-lain' => 'Lain-lain'
+                                ])
+                                ->required()
+                        ])
+                        ->action(function (array $data, KamarInap $record): void {
+                            DB::table('kamar_inap')
+                                ->where('no_rawat', $record->no_rawat)
+                                ->where('kd_kamar', $record->kd_kamar)
+                                ->update(['stts_pulang' => $data['stts_pulang']]);
 
-                                Notification::make()
-                                    ->title('Status pulang berhasil diubah')
-                                    ->success()
-                                    ->send();
-                            }),
+                            Notification::make()
+                                ->title('Status pulang berhasil diubah')
+                                ->success()
+                                ->send();
+                        }),
                 ])
             ], position: ActionsPosition::BeforeColumns);
     }
