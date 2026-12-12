@@ -355,7 +355,9 @@ class AuditBundleIskResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->paginationPageOptions([10, 25, 50, 100])
+            ->defaultPaginationPageOption(25);
     }
 
     public static function getWidgets(): array

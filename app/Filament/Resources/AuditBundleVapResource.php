@@ -306,6 +306,7 @@ class AuditBundleVapResource extends Resource
                 ]),
             ])
             ->striped()
+            ->paginationPageOptions([10, 25, 50, 100])
             ->defaultPaginationPageOption(25)
             ->emptyStateHeading('Belum ada data audit bundle VAP')
             ->emptyStateDescription('Klik tombol "Catat Audit Baru" di pojok kanan atas untuk menambahkan observasi.');
