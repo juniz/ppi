@@ -3,19 +3,24 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\AuditBundleVapResource\Pages;
-use App\Filament\Resources\AuditBundleVapResource\RelationManagers;
+use App\Filament\Resources\AuditBundleVapResource\Widgets;
 use App\Models\AuditBundleVap;
 use Filament\Forms;
-use Filament\Forms\Components\Tabs\Tab;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
-use Filament\Tables\Table;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Illuminate\Support\Facades\DB;
+use Filament\Tables\Columns\ColumnGroup;
+use Filament\Tables\Columns\IconColumn\IconColumnSize;
 use Filament\Tables\Columns\Summarizers\Count;
 use Filament\Tables\Columns\Summarizers\Summarizer;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 
 class AuditBundleVapResource extends Resource
 {
@@ -24,251 +29,266 @@ class AuditBundleVapResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
     protected static ?string $navigationGroup = 'Laporan Bundle';
     protected static ?string $navigationLabel = 'Bundle VAP';
+    protected static ?string $modelLabel = 'Audit Bundle VAP';
+    protected static ?string $pluralModelLabel = 'Audit Bundle VAP';
     protected static ?int $navigationSort = 50;
+
+    private const INDICATORS = [
+        'posisi_kepala' => ['1', 'Pos', 'Posisi Kepala 30° - 45°'],
+        'pengkajian_setiap_hari' => ['2', 'Kaji', 'Pengkajian Setiap Hari (Sedasi & Ekstubasi)'],
+        'hand_hygiene' => ['3', 'HH', 'Hand Hygiene'],
+        'oral_hygiene' => ['4', 'Oral', 'Oral Hygiene'],
+        'suction_manajemen_sekresi' => ['5', 'Suct', 'Suction / Manajemen Sekresi'],
+        'profilaksis_peptic_ulcer' => ['6', 'PPU', 'Profilaksis Peptic Ulcer'],
+        'dvt_profiklasisi' => ['7', 'DVT', 'DVT Profilaksis'],
+        'penggunaan_apd_sesuai' => ['8', 'APD', 'Penggunaan APD Sesuai'],
+    ];
+
+    private static function makeIndicatorField(string $name, string $number, string $label, string $badgeClass): Forms\Components\ToggleButtons
+    {
+        return Forms\Components\ToggleButtons::make($name)
+            ->label(new HtmlString("
+                <div class=\"flex items-center gap-3 text-left\">
+                    <span class=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black ring-1 {$badgeClass}\">{$number}</span>
+                    <span class=\"text-sm font-bold text-gray-950 dark:text-white leading-tight\">{$label}</span>
+                </div>
+            "))
+            ->extraAttributes(['class' => 'audit-momen-card audit-bundle-card'])
+            ->options([
+                'Ya' => 'Ya',
+                'Tidak' => 'Tidak',
+            ])
+            ->colors([
+                'Ya' => 'success',
+                'Tidak' => 'danger',
+            ])
+            ->icons([
+                'Ya' => 'heroicon-m-check',
+                'Tidak' => 'heroicon-m-x-mark',
+            ])
+            ->inline()
+            ->inlineLabel()
+            ->default('Ya')
+            ->required();
+    }
+
+    private static function makeIndicatorColumn(string $name, string $shortLabel, string $tooltip): Tables\Columns\IconColumn
+    {
+        return Tables\Columns\IconColumn::make($name)
+            ->label($shortLabel)
+            ->tooltip($tooltip)
+            ->color(fn (?string $state): string => match ($state) {
+                'Ya' => 'success',
+                default => 'danger',
+            })
+            ->icon(fn (?string $state): string => match ($state) {
+                'Ya' => 'heroicon-s-check-circle',
+                default => 'heroicon-s-x-circle',
+            })
+            ->size(IconColumnSize::Large)
+            ->alignCenter()
+            ->summarize([
+                Count::make()->label('Ya')->query(fn (QueryBuilder $query) => $query->where($name, 'Ya')),
+                Count::make()->label('Tidak')->query(fn (QueryBuilder $query) => $query->where($name, 'Tidak')),
+                Summarizer::make()->label('Rata-rata')->using(function (QueryBuilder $query) use ($name) {
+                    $total = (clone $query)->count();
+                    $ya = (clone $query)->where($name, 'Ya')->count();
+
+                    return round($total === 0 ? 0 : ($ya / $total) * 100, 1);
+                })->suffix('%'),
+            ]);
+    }
 
     public static function form(Form $form): Form
     {
+        $badge = 'bg-teal-100 text-teal-800 ring-teal-700/20 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-500/30';
+
         return $form
             ->schema([
-                Forms\Components\Select::make('id_ruang')
-                    ->label('Ruang')
-                    ->relationship('ruangAuditKepatuhan', 'nama_ruang')
-                    ->required(),
-                Forms\Components\Select::make('posisi_kepala')
-                    ->label('Posisi Kepala')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
-                Forms\Components\Select::make('pengkajian_setiap_hari')
-                    ->label('Pengkajian Setiap Hari')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
-                Forms\Components\Select::make('hand_hygiene')
-                    ->label('Hand Hygiene')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
-                Forms\Components\Select::make('oral_hygiene')
-                    ->label('Oral Hygiene')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
-                Forms\Components\Select::make('suction_manajemen_sekresi')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
-                Forms\Components\Select::make('profilaksis_peptic_ulcer')
-                    ->label('Profilaksis Peptic Ulcer')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
-                Forms\Components\Select::make('dvt_profiklasisi')
-                    ->label('DVT Profiklasisi')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
-                Forms\Components\Select::make('penggunaan_apd_sesuai')
-                    ->label('Penggunaan APD Sesuai')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->required(),
+                Forms\Components\Grid::make(['default' => 1, 'sm' => 2, 'lg' => 3])
+                    ->schema([
+                        Forms\Components\DateTimePicker::make('tanggal')
+                            ->label('Waktu Observasi')
+                            ->default(now())
+                            ->native(false)
+                            ->displayFormat('d/m/Y H:i')
+                            ->disabled(fn (string $context): bool => $context === 'edit')
+                            ->dehydrated()
+                            ->required(),
+
+                        Forms\Components\Select::make('id_ruang')
+                            ->label('Ruangan')
+                            ->relationship('ruangAuditKepatuhan', 'nama_ruang')
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+
+                        Forms\Components\TextInput::make('no_rawat')
+                            ->label('No. Rawat (Opsional)')
+                            ->placeholder('Contoh: 2026/07/29/000001')
+                            ->maxLength(17),
+                    ]),
+
+                Forms\Components\Section::make('Indikator Bundle Pencegahan VAP')
+                    ->description('Evaluasi kepatuhan pencegahan Ventilator Associated Pneumonia sesuai standar PPI.')
+                    ->icon('heroicon-m-clipboard-document-check')
+                    ->compact()
+                    ->schema(
+                        collect(self::INDICATORS)
+                            ->map(fn (array $meta, string $col) => self::makeIndicatorField($col, $meta[0], $meta[2], $badge))
+                            ->values()
+                            ->all()
+                    ),
             ]);
     }
 
     public static function table(Table $table): Table
     {
+        $columns = array_keys(self::INDICATORS);
+        $totalIndicators = count($columns);
+        $yaExpr = implode(' + ', array_map(fn (string $c) => "({$c} = \"Ya\")", $columns));
+        $yaCaseExpr = implode(' + ', array_map(fn (string $c) => "(CASE WHEN {$c} = 'Ya' THEN 1 ELSE 0 END)", $columns));
+        $tidakCaseExpr = implode(' + ', array_map(fn (string $c) => "(CASE WHEN {$c} = 'Tidak' THEN 1 ELSE 0 END)", $columns));
+
         return $table
             ->query(
                 AuditBundleVap::query()
-                    ->with(['ruangAuditKepatuhan'])
+                    ->with(['ruangAuditKepatuhan', 'regPeriksa.pasien'])
                     ->orderBy('tanggal', 'desc')
-                    ->select('audit_bundle_vap.*', DB::raw('CONCAT(ROUND(((posisi_kepala = "Ya") + (pengkajian_setiap_hari = "Ya") + (hand_hygiene = "Ya") + (oral_hygiene = "Ya") + (suction_manajemen_sekresi = "Ya") + (profilaksis_peptic_ulcer = "Ya") + (dvt_profiklasisi = "Ya") + (penggunaan_apd_sesuai = "Ya")) / 8 * 100, 2)) as ttl'))
+                    ->select(
+                        'audit_bundle_vap.*',
+                        DB::raw("ROUND(({$yaExpr}) / {$totalIndicators} * 100, 1) as ttl")
+                    )
             )
             ->columns([
                 Tables\Columns\TextColumn::make('tanggal')
-                    ->dateTime()
+                    ->label('Waktu Observasi')
+                    ->dateTime('d M Y, H:i')
+                    ->description(fn ($record): string => Carbon::parse($record->tanggal)->diffForHumans())
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('ruangAuditKepatuhan.nama_ruang')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('posisi_kepala'),
-                Tables\Columns\TextColumn::make('pengkajian_setiap_hari'),
-                Tables\Columns\TextColumn::make('hand_hygiene'),
-                Tables\Columns\TextColumn::make('oral_hygiene'),
-                Tables\Columns\TextColumn::make('suction_manajemen_sekresi'),
-                Tables\Columns\TextColumn::make('profilaksis_peptic_ulcer'),
-                Tables\Columns\TextColumn::make('dvt_profiklasisi'),
-                Tables\Columns\TextColumn::make('penggunaan_apd_sesuai'),
-                Tables\Columns\TextColumn::make('ttl')
-                    ->label('Ttl. Nilai (%)')
+                    ->label('Ruangan')
+                    ->icon('heroicon-m-building-office-2')
+                    ->weight(FontWeight::SemiBold)
+                    ->description(function ($record): ?HtmlString {
+                        $namaPasien = $record->regPeriksa?->pasien?->nm_pasien;
+                        $noRawat = $record->no_rawat;
+
+                        if (! $namaPasien && ! $noRawat) {
+                            return null;
+                        }
+
+                        $parts = [];
+                        if ($namaPasien) {
+                            $parts[] = '<span class="font-medium text-gray-700 dark:text-gray-300">' . e($namaPasien) . '</span>';
+                        }
+                        if ($noRawat) {
+                            $parts[] = 'No. Rawat: ' . e($noRawat);
+                        }
+
+                        return new HtmlString(implode('<br>', $parts));
+                    })
+                    ->searchable(query: function (EloquentBuilder $query, string $search): EloquentBuilder {
+                        return $query->where(function (EloquentBuilder $q) use ($search) {
+                            $q->where('no_rawat', 'like', "%{$search}%")
+                                ->orWhereHas('ruangAuditKepatuhan', fn (EloquentBuilder $rq) => $rq->where('nama_ruang', 'like', "%{$search}%"))
+                                ->orWhereHas('regPeriksa.pasien', fn (EloquentBuilder $pq) => $pq->where('nm_pasien', 'like', "%{$search}%"));
+                        });
+                    })
                     ->sortable(),
-                Tables\Columns\TextColumn::make('posisi_kepala')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('posisi_kepala', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('posisi_kepala', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('posisi_kepala', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('pengkajian_setiap_hari')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('pengkajian_setiap_hari', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('pengkajian_setiap_hari', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('pengkajian_setiap_hari', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('hand_hygiene')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('hand_hygiene', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('hand_hygiene', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('hand_hygiene', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('oral_hygiene')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('oral_hygiene', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('oral_hygiene', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('oral_hygiene', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('suction_manajemen_sekresi')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('suction_manajemen_sekresi', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('suction_manajemen_sekresi', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('suction_manajemen_sekresi', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('profilaksis_peptic_ulcer')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('profilaksis_peptic_ulcer', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('profilaksis_peptic_ulcer', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('profilaksis_peptic_ulcer', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('dvt_profiklasisi')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('dvt_profiklasisi', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('dvt_profiklasisi', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('dvt_profiklasisi', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
-                Tables\Columns\TextColumn::make('penggunaan_apd_sesuai')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn(Builder $query) => $query->where('penggunaan_apd_sesuai', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn(Builder $query) => $query->where('penggunaan_apd_sesuai', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('penggunaan_apd_sesuai', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })
-                    ]),
+
+                ColumnGroup::make('Indikator Bundle VAP',
+                    collect(self::INDICATORS)
+                        ->map(fn (array $meta, string $col) => self::makeIndicatorColumn($col, $meta[1], "{$meta[0]}. {$meta[2]}"))
+                        ->values()
+                        ->all()
+                ),
+
                 Tables\Columns\TextColumn::make('ttl')
-                    ->label('Ttl. Nilai (%)')
+                    ->label('Kepatuhan')
+                    ->badge()
+                    ->formatStateUsing(function ($state, $record) use ($columns, $totalIndicators): string {
+                        if ($state === null) {
+                            return '-';
+                        }
+                        $ya = 0;
+                        foreach ($columns as $col) {
+                            if ($record->{$col} === 'Ya') {
+                                $ya++;
+                            }
+                        }
+
+                        return "{$ya}/{$totalIndicators} ({$state}%)";
+                    })
+                    ->color(fn ($state): string => match (true) {
+                        (float) $state >= 85 => 'success',
+                        (float) $state >= 75 => 'warning',
+                        default => 'danger',
+                    })
+                    ->alignCenter()
+                    ->sortable()
                     ->summarize([
-                        Summarizer::make()->label('Ya')->using(function (Builder $query) {
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->posisi_kepala == 'Ya') $ttl++;
-                                if ($item->pengkajian_setiap_hari == 'Ya') $ttl++;
-                                if ($item->hand_hygiene == 'Ya') $ttl++;
-                                if ($item->oral_hygiene == 'Ya') $ttl++;
-                                if ($item->suction_manajemen_sekresi == 'Ya') $ttl++;
-                                if ($item->profilaksis_peptic_ulcer == 'Ya') $ttl++;
-                                if ($item->dvt_profiklasisi == 'Ya') $ttl++;
-                                if ($item->penggunaan_apd_sesuai == 'Ya') $ttl++;
-                            }
-                            return $ttl;
-                        }),
-                        Summarizer::make()->label('Tidak')->using(function (Builder $query) {
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->posisi_kepala == 'Tidak') $ttl++;
-                                if ($item->pengkajian_setiap_hari == 'Tidak') $ttl++;
-                                if ($item->hand_hygiene == 'Tidak') $ttl++;
-                                if ($item->oral_hygiene == 'Tidak') $ttl++;
-                                if ($item->suction_manajemen_sekresi == 'Tidak') $ttl++;
-                                if ($item->profilaksis_peptic_ulcer == 'Tidak') $ttl++;
-                                if ($item->dvt_profiklasisi == 'Tidak') $ttl++;
-                                if ($item->penggunaan_apd_sesuai == 'Tidak') $ttl++;
-                            }
-                            return $ttl;
-                        }),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count() * 8;
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->posisi_kepala == 'Ya') $ttl++;
-                                if ($item->pengkajian_setiap_hari == 'Ya') $ttl++;
-                                if ($item->hand_hygiene == 'Ya') $ttl++;
-                                if ($item->oral_hygiene == 'Ya') $ttl++;
-                                if ($item->suction_manajemen_sekresi == 'Ya') $ttl++;
-                                if ($item->profilaksis_peptic_ulcer == 'Ya') $ttl++;
-                                if ($item->dvt_profiklasisi == 'Ya') $ttl++;
-                                if ($item->penggunaan_apd_sesuai == 'Ya') $ttl++;
-                            }
-                            return round((($ttl / $total) * 100), 2);
-                        }),
+                        Summarizer::make()->label('Ya')->using(fn (QueryBuilder $query) => (int) ((clone $query)->selectRaw("SUM({$yaCaseExpr}) as agg")->value('agg') ?? 0)),
+                        Summarizer::make()->label('Tidak')->using(fn (QueryBuilder $query) => (int) ((clone $query)->selectRaw("SUM({$tidakCaseExpr}) as agg")->value('agg') ?? 0)),
+                        Summarizer::make()->label('Rata-rata')->using(function (QueryBuilder $query) use ($yaCaseExpr, $totalIndicators) {
+                            $totalRows = (clone $query)->count();
+                            $totalWajib = $totalRows * $totalIndicators;
+                            $totalYa = (int) ((clone $query)->selectRaw("SUM({$yaCaseExpr}) as agg")->value('agg') ?? 0);
+
+                            return round($totalWajib === 0 ? 0 : ($totalYa / $totalWajib) * 100, 1);
+                        })->suffix('%'),
                     ]),
             ])
             ->filters([
-                //
-            ])
-            ->headerActions([
-                Tables\Actions\CreateAction::make(),
+                Tables\Filters\Filter::make('tanggal')
+                    ->form([
+                        Forms\Components\DatePicker::make('dari_tanggal')
+                            ->label('Dari Tanggal')
+                            ->native(false),
+                        Forms\Components\DatePicker::make('sampai_tanggal')
+                            ->label('Sampai Tanggal')
+                            ->native(false),
+                    ])
+                    ->query(function (EloquentBuilder $query, array $data): EloquentBuilder {
+                        return $query
+                            ->when(
+                                $data['dari_tanggal'],
+                                fn (EloquentBuilder $query, $date): EloquentBuilder => $query->whereDate('tanggal', '>=', $date),
+                            )
+                            ->when(
+                                $data['sampai_tanggal'],
+                                fn (EloquentBuilder $query, $date): EloquentBuilder => $query->whereDate('tanggal', '<=', $date),
+                            );
+                    }),
+
+                Tables\Filters\SelectFilter::make('id_ruang')
+                    ->label('Ruangan')
+                    ->relationship('ruangAuditKepatuhan', 'nama_ruang')
+                    ->searchable()
+                    ->preload(),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->icon('heroicon-m-pencil-square')
+                    ->modalHeading('Ubah Audit Bundle VAP')
+                    ->modalWidth(MaxWidth::ExtraLarge),
+                Tables\Actions\DeleteAction::make()
+                    ->icon('heroicon-m-trash'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getWidgets(): array
+    {
+        return [
+            Widgets\AuditBundleVapStats::class,
+            Widgets\VapChart::class,
+        ];
     }
 
     public static function getPages(): array

@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\AuditBundlePlabsiResource\Pages;
 
 use App\Filament\Resources\AuditBundlePlabsiResource;
+use App\Filament\Resources\AuditBundlePlabsiResource\Widgets\AuditBundlePlabsiStats;
 use App\Filament\Resources\AuditBundlePlabsiResource\Widgets\PlabsiChart;
 use Filament\Actions;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Support\Enums\MaxWidth;
 
 class ManageAuditBundlePlabsis extends ManageRecords
 {
@@ -19,12 +21,18 @@ class ManageAuditBundlePlabsis extends ManageRecords
                 ->icon('heroicon-m-chart-bar-square')
                 ->color('info')
                 ->url(fn (): string => \App\Filament\Pages\RekapTriwulananBundle::getUrl(['type' => 'plabsi'])),
+            Actions\CreateAction::make()
+                ->label('Catat Audit Baru')
+                ->icon('heroicon-m-plus')
+                ->modalHeading('Audit Bundle PLABSI')
+                ->modalWidth(MaxWidth::ExtraLarge),
         ];
     }
 
     protected function getHeaderWidgets(): array
     {
         return [
+            AuditBundlePlabsiStats::class,
             PlabsiChart::class,
         ];
     }

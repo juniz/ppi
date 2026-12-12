@@ -38,13 +38,18 @@ class AuditBundleIadp extends Model
     {
         $data = self::whereMonth('tanggal', $month)
             ->whereYear('tanggal', $year)
-            ->selectRaw('CONCAT(ROUND(((handhygiene = "Ya") + (apd = "Ya") + (skin_antiseptik = "Ya") + (lokasi_iv = "Ya") + (perawatan_rutin = "Ya")) / 5 * 100, 2)) as ttl')
+            ->selectRaw('ROUND(((handhygiene = "Ya") + (apd = "Ya") + (skin_antiseptik = "Ya") + (lokasi_iv = "Ya") + (perawatan_rutin = "Ya")) / 5 * 100, 2) as ttl')
             ->get();
-        return $data->avg('ttl');
+        return round((float) ($data->avg('ttl') ?? 0), 2);
     }
 
     public function pegawai()
     {
         return $this->belongsTo(Pegawai::class, 'nik', 'nik');
+    }
+
+    public function regPeriksa()
+    {
+        return $this->belongsTo(RegPeriksa::class, 'no_rawat', 'no_rawat');
     }
 }

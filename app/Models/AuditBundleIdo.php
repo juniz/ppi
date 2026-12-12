@@ -46,13 +46,18 @@ class AuditBundleIdo extends Model
     {
         $data = self::whereMonth('tanggal', $month)
             ->whereYear('tanggal', $year)
-            ->selectRaw('CONCAT(ROUND(((pencukuran_rambut = "Ya") + (antibiotik = "Ya") + (temperature = "Ya") + (sugar = "Ya")) / 4 * 100, 2)) as ttl')
+            ->selectRaw('ROUND(((pencukuran_rambut = "Ya") + (antibiotik = "Ya") + (temperature = "Ya") + (sugar = "Ya")) / 4 * 100, 2) as ttl')
             ->get();
-        return $data->avg('ttl');
+        return round((float) ($data->avg('ttl') ?? 0), 2);
     }
 
     public function ruangAuditKepatuhan()
     {
         return $this->belongsTo(RuangAuditKepatuhan::class, 'id_ruang', 'id_ruang');
+    }
+
+    public function regPeriksa()
+    {
+        return $this->belongsTo(RegPeriksa::class, 'no_rawat', 'no_rawat');
     }
 }

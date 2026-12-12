@@ -3,16 +3,24 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\AuditBundleIdoResource\Pages;
+use App\Filament\Resources\AuditBundleIdoResource\Widgets;
 use App\Models\AuditBundleIdo;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
+use Filament\Tables\Columns\ColumnGroup;
+use Filament\Tables\Columns\IconColumn\IconColumnSize;
 use Filament\Tables\Columns\Summarizers\Count;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Table;
-use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\HtmlString;
 
 class AuditBundleIdoResource extends Resource
 {
@@ -21,172 +29,262 @@ class AuditBundleIdoResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
     protected static ?string $navigationGroup = 'Laporan Bundle';
     protected static ?string $navigationLabel = 'Bundle IDO';
+    protected static ?string $modelLabel = 'Audit Bundle IDO';
+    protected static ?string $pluralModelLabel = 'Audit Bundle IDO';
     protected static ?int $navigationSort = 20;
+
+    private const INDICATORS = [
+        'pencukuran_rambut' => ['1', 'Cukur', 'Pencukuran Rambut'],
+        'antibiotik' => ['2', 'AB', 'Antibiotik Profilaksis'],
+        'temperature' => ['3', 'Suhu', 'Temperatur Tubuh'],
+        'sugar' => ['4', 'GD', 'Gula Darah'],
+    ];
+
+    private static function makeIndicatorField(string $name, string $number, string $label, string $badgeClass): Forms\Components\ToggleButtons
+    {
+        return Forms\Components\ToggleButtons::make($name)
+            ->label(new HtmlString("
+                <div class=\"flex items-center gap-3 text-left\">
+                    <span class=\"flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-black ring-1 {$badgeClass}\">{$number}</span>
+                    <span class=\"text-sm font-bold text-gray-950 dark:text-white leading-tight\">{$label}</span>
+                </div>
+            "))
+            ->extraAttributes(['class' => 'audit-momen-card audit-bundle-card'])
+            ->options([
+                'Ya' => 'Ya',
+                'Tidak' => 'Tidak',
+            ])
+            ->colors([
+                'Ya' => 'success',
+                'Tidak' => 'danger',
+            ])
+            ->icons([
+                'Ya' => 'heroicon-m-check',
+                'Tidak' => 'heroicon-m-x-mark',
+            ])
+            ->inline()
+            ->inlineLabel()
+            ->default('Ya')
+            ->required();
+    }
+
+    private static function makeIndicatorColumn(string $name, string $shortLabel, string $tooltip): Tables\Columns\IconColumn
+    {
+        return Tables\Columns\IconColumn::make($name)
+            ->label($shortLabel)
+            ->tooltip($tooltip)
+            ->color(fn (?string $state): string => match ($state) {
+                'Ya' => 'success',
+                default => 'danger',
+            })
+            ->icon(fn (?string $state): string => match ($state) {
+                'Ya' => 'heroicon-s-check-circle',
+                default => 'heroicon-s-x-circle',
+            })
+            ->size(IconColumnSize::Large)
+            ->alignCenter()
+            ->summarize([
+                Count::make()->label('Ya')->query(fn (QueryBuilder $query) => $query->where($name, 'Ya')),
+                Count::make()->label('Tidak')->query(fn (QueryBuilder $query) => $query->where($name, 'Tidak')),
+                Summarizer::make()->label('Rata-rata')->using(function (QueryBuilder $query) use ($name) {
+                    $total = (clone $query)->count();
+                    $ya = (clone $query)->where($name, 'Ya')->count();
+
+                    return round($total === 0 ? 0 : ($ya / $total) * 100, 1);
+                })->suffix('%'),
+            ]);
+    }
 
     public static function form(Form $form): Form
     {
+        $badge = 'bg-amber-100 text-amber-800 ring-amber-700/20 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-500/30';
+
         return $form
             ->schema([
-                Forms\Components\Select::make('id_ruang')
-                    ->label('Ruang')
-                    ->relationship('ruangAuditKepatuhan', 'nama_ruang')
-                    ->searchable()
-                    ->preload()
-                    ->required(),
-                Forms\Components\Select::make('pencukuran_rambut')
-                    ->label('Pencukuran Rambut')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->selectablePlaceholder(false)
-                    ->required(),
-                Forms\Components\Select::make('antibiotik')
-                    ->label('Antibiotik')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->selectablePlaceholder(false)
-                    ->required(),
-                Forms\Components\Select::make('temperature')
-                    ->label('Temperature')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->selectablePlaceholder(false)
-                    ->required(),
-                Forms\Components\Select::make('sugar')
-                    ->label('Sugar')
-                    ->options([
-                        'Ya' => 'Ya',
-                        'Tidak' => 'Tidak',
-                    ])
-                    ->default('Ya')
-                    ->selectablePlaceholder(false)
-                    ->required(),
-            ])
-            ->statePath('data')
-            ->model(AuditBundleIdo::class);
+                Forms\Components\Grid::make(['default' => 1, 'sm' => 2, 'lg' => 3])
+                    ->schema([
+                        Forms\Components\DateTimePicker::make('tanggal')
+                            ->label('Waktu Observasi')
+                            ->default(now())
+                            ->native(false)
+                            ->displayFormat('d/m/Y H:i')
+                            ->disabled(fn (string $context): bool => $context === 'edit')
+                            ->dehydrated()
+                            ->required(),
+
+                        Forms\Components\Select::make('id_ruang')
+                            ->label('Ruangan')
+                            ->relationship('ruangAuditKepatuhan', 'nama_ruang')
+                            ->searchable()
+                            ->preload()
+                            ->required(),
+
+                        Forms\Components\TextInput::make('no_rawat')
+                            ->label('No. Rawat (Opsional)')
+                            ->placeholder('Contoh: 2026/07/29/000001')
+                            ->maxLength(17),
+                    ]),
+
+                Forms\Components\Section::make('Indikator Bundle Pencegahan IDO (ILO)')
+                    ->description('Evaluasi kepatuhan pencegahan Infeksi Daerah Operasi sesuai standar PPI.')
+                    ->icon('heroicon-m-clipboard-document-check')
+                    ->compact()
+                    ->schema(
+                        collect(self::INDICATORS)
+                            ->map(fn (array $meta, string $col) => self::makeIndicatorField($col, $meta[0], $meta[2], $badge))
+                            ->values()
+                            ->all()
+                    ),
+            ]);
     }
 
     public static function table(Table $table): Table
     {
+        $columns = array_keys(self::INDICATORS);
+        $totalIndicators = count($columns);
+        $yaExpr = implode(' + ', array_map(fn (string $c) => "({$c} = \"Ya\")", $columns));
+        $yaCaseExpr = implode(' + ', array_map(fn (string $c) => "(CASE WHEN {$c} = 'Ya' THEN 1 ELSE 0 END)", $columns));
+        $tidakCaseExpr = implode(' + ', array_map(fn (string $c) => "(CASE WHEN {$c} = 'Tidak' THEN 1 ELSE 0 END)", $columns));
+
         return $table
             ->query(
-                AuditBundleIdo::with('ruangAuditKepatuhan')
+                AuditBundleIdo::query()
+                    ->with(['ruangAuditKepatuhan', 'regPeriksa.pasien'])
                     ->orderBy('tanggal', 'desc')
-                    ->select('audit_bundle_ido.*', DB::raw('CONCAT(ROUND(((pencukuran_rambut = "Ya") + (antibiotik = "Ya") + (temperature = "Ya") + (sugar = "Ya")) / 4 * 100, 2)) as ttl'))
+                    ->select(
+                        'audit_bundle_ido.*',
+                        DB::raw("ROUND(({$yaExpr}) / {$totalIndicators} * 100, 1) as ttl")
+                    )
             )
             ->columns([
                 Tables\Columns\TextColumn::make('tanggal')
-                    ->dateTime()
+                    ->label('Waktu Observasi')
+                    ->dateTime('d M Y, H:i')
+                    ->description(fn ($record): string => Carbon::parse($record->tanggal)->diffForHumans())
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('ruangAuditKepatuhan.nama_ruang')
-                    ->label('Ruang')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('no_rawat')
-                    ->label('No Rawat')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('pencukuran_rambut'),
-                Tables\Columns\TextColumn::make('antibiotik'),
-                Tables\Columns\TextColumn::make('temperature'),
-                Tables\Columns\TextColumn::make('sugar'),
-                Tables\Columns\TextColumn::make('ttl')
-                    ->label('Ttl. Nilai (%)')
+                    ->label('Ruangan')
+                    ->icon('heroicon-m-building-office-2')
+                    ->weight(FontWeight::SemiBold)
+                    ->description(function ($record): ?HtmlString {
+                        $namaPasien = $record->regPeriksa?->pasien?->nm_pasien;
+                        $noRawat = $record->no_rawat;
+
+                        if (! $namaPasien && ! $noRawat) {
+                            return null;
+                        }
+
+                        $parts = [];
+                        if ($namaPasien) {
+                            $parts[] = '<span class="font-medium text-gray-700 dark:text-gray-300">' . e($namaPasien) . '</span>';
+                        }
+                        if ($noRawat) {
+                            $parts[] = 'No. Rawat: ' . e($noRawat);
+                        }
+
+                        return new HtmlString(implode('<br>', $parts));
+                    })
+                    ->searchable(query: function (EloquentBuilder $query, string $search): EloquentBuilder {
+                        return $query->where(function (EloquentBuilder $q) use ($search) {
+                            $q->where('no_rawat', 'like', "%{$search}%")
+                                ->orWhereHas('ruangAuditKepatuhan', fn (EloquentBuilder $rq) => $rq->where('nama_ruang', 'like', "%{$search}%"))
+                                ->orWhereHas('regPeriksa.pasien', fn (EloquentBuilder $pq) => $pq->where('nm_pasien', 'like', "%{$search}%"));
+                        });
+                    })
                     ->sortable(),
-                Tables\Columns\TextColumn::make('pencukuran_rambut')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn (Builder $query) => $query->where('pencukuran_rambut', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn (Builder $query) => $query->where('pencukuran_rambut', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('pencukuran_rambut', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })->suffix('%')
-                    ]),
-                Tables\Columns\TextColumn::make('antibiotik')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn (Builder $query) => $query->where('antibiotik', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn (Builder $query) => $query->where('antibiotik', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('antibiotik', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })->suffix('%')
-                    ]),
-                Tables\Columns\TextColumn::make('temperature')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn (Builder $query) => $query->where('temperature', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn (Builder $query) => $query->where('temperature', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('temperature', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })->suffix('%')
-                    ]),
-                Tables\Columns\TextColumn::make('sugar')
-                    ->summarize([
-                        Count::make()->label('Ya')->query(fn (Builder $query) => $query->where('sugar', 'Ya')),
-                        Count::make()->label('Tidak')->query(fn (Builder $query) => $query->where('sugar', 'Tidak')),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count();
-                            $ya = $query->where('sugar', 'Ya')->count();
-                            return round($total == 0 ? 0 : ($ya / $total) * 100, 2);
-                        })->suffix('%')
-                    ]),
+
+                ColumnGroup::make('Indikator Bundle IDO',
+                    collect(self::INDICATORS)
+                        ->map(fn (array $meta, string $col) => self::makeIndicatorColumn($col, $meta[1], "{$meta[0]}. {$meta[2]}"))
+                        ->values()
+                        ->all()
+                ),
+
                 Tables\Columns\TextColumn::make('ttl')
-                    ->label('Ttl. Nilai (%)')
+                    ->label('Kepatuhan')
+                    ->badge()
+                    ->formatStateUsing(function ($state, $record) use ($columns, $totalIndicators): string {
+                        if ($state === null) {
+                            return '-';
+                        }
+                        $ya = 0;
+                        foreach ($columns as $col) {
+                            if ($record->{$col} === 'Ya') {
+                                $ya++;
+                            }
+                        }
+
+                        return "{$ya}/{$totalIndicators} ({$state}%)";
+                    })
+                    ->color(fn ($state): string => match (true) {
+                        (float) $state >= 85 => 'success',
+                        (float) $state >= 75 => 'warning',
+                        default => 'danger',
+                    })
+                    ->alignCenter()
+                    ->sortable()
                     ->summarize([
-                        Summarizer::make()->label('Ya')->using(function (Builder $query) {
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->pencukuran_rambut == 'Ya') $ttl++;
-                                if ($item->antibiotik == 'Ya') $ttl++;
-                                if ($item->temperature == 'Ya') $ttl++;
-                                if ($item->sugar == 'Ya') $ttl++;
-                            }
-                            return $ttl;
-                        }),
-                        Summarizer::make()->label('Tidak')->using(function (Builder $query) {
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->pencukuran_rambut == 'Tidak') $ttl++;
-                                if ($item->antibiotik == 'Tidak') $ttl++;
-                                if ($item->temperature == 'Tidak') $ttl++;
-                                if ($item->sugar == 'Tidak') $ttl++;
-                            }
-                            return $ttl;
-                        }),
-                        Summarizer::make()->label('Rata-rata')->using(function (Builder $query) {
-                            $total = $query->count() * 4;
-                            $ttl = 0;
-                            foreach ($query->get() as $item) {
-                                if ($item->pencukuran_rambut == 'Ya') $ttl++;
-                                if ($item->antibiotik == 'Ya') $ttl++;
-                                if ($item->temperature == 'Ya') $ttl++;
-                                if ($item->sugar == 'Ya') $ttl++;
-                            }
-                            return round((($ttl / $total) * 100), 2);
+                        Summarizer::make()->label('Ya')->using(fn (QueryBuilder $query) => (int) ((clone $query)->selectRaw("SUM({$yaCaseExpr}) as agg")->value('agg') ?? 0)),
+                        Summarizer::make()->label('Tidak')->using(fn (QueryBuilder $query) => (int) ((clone $query)->selectRaw("SUM({$tidakCaseExpr}) as agg")->value('agg') ?? 0)),
+                        Summarizer::make()->label('Rata-rata')->using(function (QueryBuilder $query) use ($yaCaseExpr, $totalIndicators) {
+                            $totalRows = (clone $query)->count();
+                            $totalWajib = $totalRows * $totalIndicators;
+                            $totalYa = (int) ((clone $query)->selectRaw("SUM({$yaCaseExpr}) as agg")->value('agg') ?? 0);
+
+                            return round($totalWajib === 0 ? 0 : ($totalYa / $totalWajib) * 100, 1);
                         })->suffix('%'),
                     ]),
             ])
             ->filters([
-                //
+                Tables\Filters\Filter::make('tanggal')
+                    ->form([
+                        Forms\Components\DatePicker::make('dari_tanggal')
+                            ->label('Dari Tanggal')
+                            ->native(false),
+                        Forms\Components\DatePicker::make('sampai_tanggal')
+                            ->label('Sampai Tanggal')
+                            ->native(false),
+                    ])
+                    ->query(function (EloquentBuilder $query, array $data): EloquentBuilder {
+                        return $query
+                            ->when(
+                                $data['dari_tanggal'],
+                                fn (EloquentBuilder $query, $date): EloquentBuilder => $query->whereDate('tanggal', '>=', $date),
+                            )
+                            ->when(
+                                $data['sampai_tanggal'],
+                                fn (EloquentBuilder $query, $date): EloquentBuilder => $query->whereDate('tanggal', '<=', $date),
+                            );
+                    }),
+
+                Tables\Filters\SelectFilter::make('id_ruang')
+                    ->label('Ruangan')
+                    ->relationship('ruangAuditKepatuhan', 'nama_ruang')
+                    ->searchable()
+                    ->preload(),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->icon('heroicon-m-pencil-square')
+                    ->modalHeading('Ubah Audit Bundle IDO')
+                    ->modalWidth(MaxWidth::ExtraLarge),
+                Tables\Actions\DeleteAction::make()
+                    ->icon('heroicon-m-trash'),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    public static function getWidgets(): array
+    {
+        return [
+            Widgets\AuditBundleIdoStats::class,
+            Widgets\IdoChart::class,
+        ];
     }
 
     public static function getPages(): array

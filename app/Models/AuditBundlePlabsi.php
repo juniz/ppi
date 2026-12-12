@@ -43,13 +43,18 @@ class AuditBundlePlabsi extends Model
     {
         $data = self::whereMonth('tanggal', $month)
             ->whereYear('tanggal', $year)
-            ->selectRaw('CONCAT(ROUND(((sebelum_melakukan_hand_hygiene = "Ya") + (menggunakan_apd_lengkap = "Ya") + (lokasi_pemasangan_sesuai = "Ya") + (alat_yang_digunakan_steril = "Ya") + (pembersihan_kulit = "Ya") + (setelah_melakukan_hand_hygiene = "Ya") + (perawatan_dressing_infus = "Ya") + (spoit_yang_digunakan_disposible = "Ya") + (memberi_tanggal_dan_jam_pemasangan_infus = "Ya") + (set_infus_setiap_72jam = "Ya")) / 10 * 100, 2)) as ttl')
+            ->selectRaw('ROUND(((sebelum_melakukan_hand_hygiene = "Ya") + (menggunakan_apd_lengkap = "Ya") + (lokasi_pemasangan_sesuai = "Ya") + (alat_yang_digunakan_steril = "Ya") + (pembersihan_kulit = "Ya") + (setelah_melakukan_hand_hygiene = "Ya") + (perawatan_dressing_infus = "Ya") + (spoit_yang_digunakan_disposible = "Ya") + (memberi_tanggal_dan_jam_pemasangan_infus = "Ya") + (set_infus_setiap_72jam = "Ya")) / 10 * 100, 2) as ttl')
             ->get();
-        return $data->avg('ttl');
+        return round((float) ($data->avg('ttl') ?? 0), 2);
     }
 
     public function ruangAuditKepatuhan()
     {
         return $this->belongsTo(RuangAuditKepatuhan::class, 'id_ruang', 'id_ruang');
+    }
+
+    public function regPeriksa()
+    {
+        return $this->belongsTo(RegPeriksa::class, 'no_rawat', 'no_rawat');
     }
 }
