@@ -117,7 +117,8 @@ class AuditBundleVapResource extends Resource
                             ->required(),
 
                         Forms\Components\Select::make('id_ruang')
-                            ->label('Ruangan')
+                            ->label('Unit Audit / Pemasangan')
+                            ->helperText('Unit tempat tindakan/pemasangan dilakukan.')
                             ->relationship('ruangAuditKepatuhan', 'nama_ruang')
                             ->searchable()
                             ->preload()

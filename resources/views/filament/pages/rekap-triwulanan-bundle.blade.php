@@ -235,44 +235,29 @@
             </x-filament::tabs>
         @endif
 
-        {{-- Filter & Export Toolbar --}}
+        {{-- Professional Filter & Export Toolbar --}}
         <x-filament::section>
-            <div class="cauti-filter-grid">
-                <div class="cauti-filter-col-2">
-                    <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Tahun</label>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="tahun">
-                            @foreach($this->getTahunOptions() as $yr => $label)
-                                <option value="{{ $yr }}">{{ $label }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.85rem;padding-bottom:0.75rem;border-bottom:1px solid #e2e8f0;">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <x-heroicon-m-funnel class="h-4 w-4 text-primary-600 dark:text-primary-400" />
+                    <span class="text-sm font-bold text-gray-900 dark:text-white">Filter Laporan {{ $cfg['code'] }}</span>
+                    @if(!empty($kdBangsal) || !empty($idRuang))
+                        <span class="cauti-pill cauti-pill-warn">Filter Aktif</span>
+                    @endif
                 </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
+                    @if((!empty($kdBangsal) || !empty($idRuang)) && method_exists($this, 'resetFilters'))
+                        <x-filament::button
+                            wire:click="resetFilters"
+                            color="gray"
+                            icon="heroicon-m-arrow-path"
+                            size="sm"
+                            outlined
+                        >
+                            Reset Filter
+                        </x-filament::button>
+                    @endif
 
-                <div class="cauti-filter-col-3">
-                    <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Triwulan</label>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="triwulan">
-                            @foreach($this->getTriwulanOptions() as $tw => $label)
-                                <option value="{{ $tw }}">{{ $label }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
-                </div>
-
-                <div class="cauti-filter-col-3">
-                    <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Ruangan (Tab Elemen Bundle)</label>
-                    <x-filament::input.wrapper>
-                        <x-filament::input.select wire:model.live="kdBangsal">
-                            <option value="">Semua Ruangan</option>
-                            @foreach($this->getBangsalOptions() as $kd => $nm)
-                                <option value="{{ $kd }}">{{ $nm }}</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
-                </div>
-
-                <div class="cauti-filter-col-4 flex flex-wrap items-center justify-end gap-2">
                     <x-filament::button
                         tag="a"
                         href="{{ $this->getExcelUrl() }}"
@@ -295,6 +280,64 @@
                         Export PDF
                     </x-filament::button>
                 </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.85rem;align-items:end;">
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Tahun</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select wire:model.live="tahun">
+                            @foreach($this->getTahunOptions() as $yr => $label)
+                                <option value="{{ $yr }}">{{ $label }}</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Triwulan</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select wire:model.live="triwulan">
+                            @foreach($this->getTriwulanOptions() as $tw => $label)
+                                <option value="{{ $tw }}">{{ $label }}</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Bangsal Rawat Inap</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select wire:model.live="kdBangsal">
+                            <option value="">Semua Bangsal</option>
+                            @foreach($this->getBangsalOptions() as $kd => $nm)
+                                <option value="{{ $kd }}">{{ $nm }}</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                </div>
+
+                @if(!empty($cfg['has_id_ruang']) && method_exists($this, 'getUnitAuditOptions'))
+                    <div>
+                        <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">Unit Audit / Pemasangan</label>
+                        <x-filament::input.wrapper>
+                            <x-filament::input.select wire:model.live="idRuang">
+                                <option value="">Semua Unit (IGD/OK/VK/Ralan)</option>
+                                @foreach($this->getUnitAuditOptions() as $idR => $nmR)
+                                    <option value="{{ $idR }}">{{ $nmR }}</option>
+                                @endforeach
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                @endif
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-top:0.75rem;font-size:0.72rem;color:#64748b;">
+                <span class="cauti-pill cauti-pill-gray">Periode: {{ $meta['label'] }} {{ $tahun }}</span>
+                <span class="cauti-pill {{ !empty($kdBangsal) ? 'cauti-pill-ok' : 'cauti-pill-gray' }}">Bangsal: {{ $report['nm_bangsal'] }}</span>
+                @if(!empty($cfg['has_id_ruang']))
+                    <span class="cauti-pill {{ !empty($idRuang) ? 'cauti-pill-ok' : 'cauti-pill-gray' }}">Unit Audit: {{ $report['nm_unit_audit'] ?? 'Semua Unit' }}</span>
+                @endif
             </div>
         </x-filament::section>
 

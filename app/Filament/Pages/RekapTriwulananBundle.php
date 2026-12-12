@@ -24,6 +24,7 @@ class RekapTriwulananBundle extends Page
     public int $tahun;
     public int $triwulan;
     public ?string $kdBangsal = null;
+    public ?string $idRuang = null;
     public string $activeTab = 'elemen';
 
     public function mount(): void
@@ -33,6 +34,26 @@ class RekapTriwulananBundle extends Page
         }
         $this->tahun = (int) date('Y');
         $this->triwulan = (int) ceil((int) date('n') / 3);
+    }
+
+    public function resetFilters(): void
+    {
+        $this->tahun = (int) date('Y');
+        $this->triwulan = (int) ceil((int) date('n') / 3);
+        $this->kdBangsal = null;
+        $this->idRuang = null;
+    }
+
+    public function updatedType(): void
+    {
+        if ($this->type === 'iadp') {
+            $this->idRuang = null;
+        }
+    }
+
+    public function getUnitAuditOptions(): array
+    {
+        return app(RekapTriwulananBundleService::class)->getUnitAuditOptions();
     }
 
     public function getBundleTypes(): array
@@ -76,7 +97,8 @@ class RekapTriwulananBundle extends Page
             $raw = app(RekapTriwulananCautiService::class)->getReportData(
                 $this->tahun,
                 $this->triwulan,
-                $this->kdBangsal ?: null
+                $this->kdBangsal ?: null,
+                $this->idRuang ?: null
             );
 
             // Normalize to unified shape while keeping grouped pemasangan/perawatan
@@ -84,6 +106,7 @@ class RekapTriwulananBundle extends Page
                 'code' => 'CAUTI',
                 'title' => 'Audit Bundle & Laju ISK (CAUTI)',
                 'short_label' => 'ISK',
+                'has_id_ruang' => true,
                 'indicators' => array_merge(
                     RekapTriwulananCautiService::PEMASANGAN_INDICATORS,
                     RekapTriwulananCautiService::PERAWATAN_INDICATORS
@@ -113,7 +136,8 @@ class RekapTriwulananBundle extends Page
             $this->type,
             $this->tahun,
             $this->triwulan,
-            $this->kdBangsal ?: null
+            $this->kdBangsal ?: null,
+            $this->idRuang ?: null
         );
     }
 
@@ -124,6 +148,7 @@ class RekapTriwulananBundle extends Page
                 'tahun' => $this->tahun,
                 'triwulan' => $this->triwulan,
                 'kd_bangsal' => $this->kdBangsal ?: '',
+                'id_ruang' => $this->idRuang ?: '',
             ]);
         }
 
@@ -132,6 +157,7 @@ class RekapTriwulananBundle extends Page
             'tahun' => $this->tahun,
             'triwulan' => $this->triwulan,
             'kd_bangsal' => $this->kdBangsal ?: '',
+            'id_ruang' => $this->idRuang ?: '',
         ]);
     }
 
@@ -142,6 +168,7 @@ class RekapTriwulananBundle extends Page
                 'tahun' => $this->tahun,
                 'triwulan' => $this->triwulan,
                 'kd_bangsal' => $this->kdBangsal ?: '',
+                'id_ruang' => $this->idRuang ?: '',
             ]);
         }
 
@@ -150,6 +177,7 @@ class RekapTriwulananBundle extends Page
             'tahun' => $this->tahun,
             'triwulan' => $this->triwulan,
             'kd_bangsal' => $this->kdBangsal ?: '',
+            'id_ruang' => $this->idRuang ?: '',
         ]);
     }
 }

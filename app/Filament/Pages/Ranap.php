@@ -400,6 +400,10 @@ class Ranap extends Page implements HasTable
                         ->label('Bundle IADP (Plebitis)')
                         ->icon('heroicon-o-clipboard-document-check')
                         ->form([
+                            Forms\Components\Placeholder::make('info_pasien_bangsal')
+                                ->label('')
+                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->columnSpanFull(),
                             Forms\Components\Select::make('nik')
                                 ->label('Petugas / Pegawai')
                                 ->options(\App\Models\Pegawai::pluck('nama', 'nik')->toArray())
@@ -451,8 +455,13 @@ class Ranap extends Page implements HasTable
                         ->label('Bundle IDO')
                         ->icon('heroicon-o-clipboard-document-check')
                         ->form([
+                            Forms\Components\Placeholder::make('info_pasien_bangsal')
+                                ->label('')
+                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
-                                ->label('Ruang')
+                                ->label('Unit Audit / Pemasangan')
+                                ->helperText('Pilih unit tempat tindakan/pemasangan alat dilakukan. Bangsal rawat inap pasien tercatat otomatis.')
                                 ->options(DB::table('ruang_audit_kepatuhan')->pluck('nama_ruang', 'id_ruang'))
                                 ->required(),
                             Forms\Components\Select::make('pencukuran_rambut')
@@ -512,8 +521,13 @@ class Ranap extends Page implements HasTable
                         ->label('Bundle CAUTI')
                         ->icon('heroicon-o-clipboard-document-check')
                         ->form([
+                            Forms\Components\Placeholder::make('info_pasien_bangsal')
+                                ->label('')
+                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
-                                ->label('Ruang')
+                                ->label('Unit Audit / Pemasangan')
+                                ->helperText('Pilih unit tempat tindakan/pemasangan alat dilakukan. Bangsal rawat inap pasien tercatat otomatis.')
                                 ->options(DB::table('ruang_audit_kepatuhan')->pluck('nama_ruang', 'id_ruang'))
                                 ->required()
                                 ->columnSpanFull(),
@@ -602,8 +616,13 @@ class Ranap extends Page implements HasTable
                         ->label('Bundle VAP')
                         ->icon('heroicon-o-clipboard-document-check')
                         ->form([
+                            Forms\Components\Placeholder::make('info_pasien_bangsal')
+                                ->label('')
+                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
-                                ->label('Ruang')
+                                ->label('Unit Audit / Pemasangan')
+                                ->helperText('Pilih unit tempat tindakan/pemasangan alat dilakukan. Bangsal rawat inap pasien tercatat otomatis.')
                                 ->options(DB::table('ruang_audit_kepatuhan')->pluck('nama_ruang', 'id_ruang'))
                                 ->required(),
                             Forms\Components\Select::make('posisi_kepala')
@@ -670,8 +689,13 @@ class Ranap extends Page implements HasTable
                         ->label('Bundle CLABSI')
                         ->icon('heroicon-o-clipboard-document-check')
                         ->form([
+                            Forms\Components\Placeholder::make('info_pasien_bangsal')
+                                ->label('')
+                                ->content(fn (KamarInap $record): HtmlString => self::bundlePatientInfoHtml($record))
+                                ->columnSpanFull(),
                             Forms\Components\Select::make('id_ruang')
-                                ->label('Ruang')
+                                ->label('Unit Audit / Pemasangan')
+                                ->helperText('Pilih unit tempat tindakan/pemasangan alat dilakukan. Bangsal rawat inap pasien tercatat otomatis.')
                                 ->options(DB::table('ruang_audit_kepatuhan')->pluck('nama_ruang', 'id_ruang'))
                                 ->required(),
                             
@@ -1012,5 +1036,28 @@ class Ranap extends Page implements HasTable
                             }),
                 ])
             ], position: ActionsPosition::BeforeColumns);
+    }
+
+    private static function bundlePatientInfoHtml(KamarInap $record): HtmlString
+    {
+        $namaPasien = e($record->regPeriksa?->pasien?->nm_pasien ?? '-');
+        $noRawat = e($record->no_rawat ?? '-');
+        $bangsal = e($record->kamar?->bangsal?->nm_bangsal ?? '-');
+        $kdKamar = e($record->kd_kamar ?? '-');
+
+        return new HtmlString("
+            <div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.65rem;padding:0.75rem 1rem;border-radius:0.75rem;background:#f0f9ff;border:1px solid #bae6fd;color:#0c4a6e;font-size:0.8125rem;line-height:1.35;\">
+                <div>
+                    <div style=\"font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#0369a1;\">Pasien / No. Rawat</div>
+                    <div style=\"font-weight:700;color:#0f172a;margin-top:0.1rem;\">{$namaPasien}</div>
+                    <div style=\"font-size:0.75rem;color:#475569;\">{$noRawat}</div>
+                </div>
+                <div>
+                    <div style=\"font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#0369a1;\">Bangsal Rawat Inap (Otomatis)</div>
+                    <div style=\"font-weight:700;color:#0f172a;margin-top:0.1rem;\">{$bangsal}</div>
+                    <div style=\"font-size:0.75rem;color:#475569;\">Kamar: {$kdKamar}</div>
+                </div>
+            </div>
+        ");
     }
 }

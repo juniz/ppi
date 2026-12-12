@@ -163,7 +163,15 @@ class RekapTriwulananBundleService
             ->all();
     }
 
-    public function getReportData(string $type, int $tahun, int $triwulan, ?string $kdBangsal = null): array
+    public function getUnitAuditOptions(): array
+    {
+        return DB::table('ruang_audit_kepatuhan')
+            ->orderBy('nama_ruang')
+            ->pluck('nama_ruang', 'id_ruang')
+            ->all();
+    }
+
+    public function getReportData(string $type, int $tahun, int $triwulan, ?string $kdBangsal = null, ?string $idRuang = null): array
     {
         $cfg = $this->getConfig($type);
         $meta = $this->getQuarterMeta($triwulan);
@@ -175,6 +183,9 @@ class RekapTriwulananBundleService
             ->whereBetween('a.tanggal', [$startDate, $endDate]);
 
         if ($cfg['has_id_ruang']) {
+            if ($idRuang) {
+                $query->where('a.id_ruang', $idRuang);
+            }
             $query->leftJoin('ruang_audit_kepatuhan as rak', 'a.id_ruang', '=', 'rak.id_ruang')
                 ->select('a.*', 'rak.nama_ruang as fallback_ruang');
         } else {
@@ -210,7 +221,9 @@ class RekapTriwulananBundleService
             'triwulan' => $triwulan,
             'meta' => $meta,
             'kd_bangsal' => $kdBangsal,
-            'nm_bangsal' => $kdBangsal ? (DB::table('bangsal')->where('kd_bangsal', $kdBangsal)->value('nm_bangsal') ?? $kdBangsal) : 'Semua Ruangan',
+            'nm_bangsal' => $kdBangsal ? (DB::table('bangsal')->where('kd_bangsal', $kdBangsal)->value('nm_bangsal') ?? $kdBangsal) : 'Semua Bangsal',
+            'id_ruang' => $cfg['has_id_ruang'] ? $idRuang : null,
+            'nm_unit_audit' => ($cfg['has_id_ruang'] && $idRuang) ? (DB::table('ruang_audit_kepatuhan')->where('id_ruang', $idRuang)->value('nama_ruang') ?? $idRuang) : 'Semua Unit',
             'elemenBundle' => $elemenBundle,
             'komparasiRuangan' => $komparasiRuangan,
             'summary' => [

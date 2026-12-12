@@ -70,16 +70,30 @@ class RekapTriwulananCautiService
             ->all();
     }
 
-    public function getReportData(int $tahun, int $triwulan, ?string $kdBangsal = null): array
+    public function getUnitAuditOptions(): array
+    {
+        return DB::table('ruang_audit_kepatuhan')
+            ->orderBy('nama_ruang')
+            ->pluck('nama_ruang', 'id_ruang')
+            ->all();
+    }
+
+    public function getReportData(int $tahun, int $triwulan, ?string $kdBangsal = null, ?string $idRuang = null): array
     {
         $meta = $this->getQuarterMeta($triwulan);
         $months = $meta['months'];
         $startDate = Carbon::create($tahun, $months[0], 1)->startOfMonth()->format('Y-m-d 00:00:00');
         $endDate = Carbon::create($tahun, $months[2], 1)->endOfMonth()->format('Y-m-d 23:59:59');
 
-        $auditRows = DB::table('audit_bundle_isk as a')
+        $auditQuery = DB::table('audit_bundle_isk as a')
             ->leftJoin('ruang_audit_kepatuhan as rak', 'a.id_ruang', '=', 'rak.id_ruang')
-            ->whereBetween('a.tanggal', [$startDate, $endDate])
+            ->whereBetween('a.tanggal', [$startDate, $endDate]);
+
+        if ($idRuang) {
+            $auditQuery->where('a.id_ruang', $idRuang);
+        }
+
+        $auditRows = $auditQuery
             ->select('a.*', 'rak.nama_ruang as fallback_ruang')
             ->get();
 
@@ -122,7 +136,9 @@ class RekapTriwulananCautiService
             'triwulan' => $triwulan,
             'meta' => $meta,
             'kd_bangsal' => $kdBangsal,
-            'nm_bangsal' => $kdBangsal ? (DB::table('bangsal')->where('kd_bangsal', $kdBangsal)->value('nm_bangsal') ?? $kdBangsal) : 'Semua Ruangan',
+            'nm_bangsal' => $kdBangsal ? (DB::table('bangsal')->where('kd_bangsal', $kdBangsal)->value('nm_bangsal') ?? $kdBangsal) : 'Semua Bangsal',
+            'id_ruang' => $idRuang,
+            'nm_unit_audit' => $idRuang ? (DB::table('ruang_audit_kepatuhan')->where('id_ruang', $idRuang)->value('nama_ruang') ?? $idRuang) : 'Semua Unit',
             'elemenBundle' => $elemenBundle,
             'komparasiRuangan' => $komparasiRuangan,
             'summary' => [

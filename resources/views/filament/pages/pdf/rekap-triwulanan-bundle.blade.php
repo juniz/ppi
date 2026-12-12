@@ -121,8 +121,11 @@
 
     <div class="meta">
         <strong>Periode:</strong> {{ $report['meta']['label'] }} Tahun {{ $report['tahun'] }} &nbsp;|&nbsp;
-        <strong>Ruangan (Sheet Elemen):</strong> {{ $report['nm_bangsal'] }} &nbsp;|&nbsp;
-        <strong>Standar Nasional Kemenkes RI:</strong> Kepatuhan Bundle &ge; 85% &bull; Laju {{ $cfg['outcome_label'] }} {{ $cfg['rate_threshold_label'] }}
+        <strong>Bangsal Rawat Inap:</strong> {{ $report['nm_bangsal'] }}
+        @if(!empty($cfg['has_id_ruang']))
+            &nbsp;|&nbsp; <strong>Unit Audit:</strong> {{ $report['nm_unit_audit'] ?? 'Semua Unit' }}
+        @endif
+        &nbsp;|&nbsp; <strong>Standar Nasional:</strong> Kepatuhan &ge; 85% &bull; Laju {{ $cfg['outcome_label'] }} {{ $cfg['rate_threshold_label'] }}
     </div>
 
     <div class="section-title">1. Rekapitulasi Elemen Bundle Pencegahan {{ $cfg['code'] }}</div>

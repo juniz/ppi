@@ -144,8 +144,9 @@
 
     <div class="meta">
         <strong>Periode:</strong> {{ $report['meta']['label'] }} Tahun {{ $report['tahun'] }} &nbsp;|&nbsp;
-        <strong>Ruangan (Sheet Elemen):</strong> {{ $report['nm_bangsal'] }} &nbsp;|&nbsp;
-        <strong>Standar Nasional Kemenkes RI:</strong> Kepatuhan Bundle &ge; 85% &bull; Incidence Rate ISK &lt; 4,7 &permil;
+        <strong>Bangsal Rawat Inap:</strong> {{ $report['nm_bangsal'] }} &nbsp;|&nbsp;
+        <strong>Unit Audit:</strong> {{ $report['nm_unit_audit'] ?? 'Semua Unit' }} &nbsp;|&nbsp;
+        <strong>Standar Nasional:</strong> Kepatuhan &ge; 85% &bull; Laju ISK &lt; 4,7 &permil;
     </div>
 
     <div class="section-title">1. Rekapitulasi Elemen Bundle Pencegahan &amp; Maintenance ISK (CAUTI)</div>

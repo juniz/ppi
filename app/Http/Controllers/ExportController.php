@@ -205,9 +205,10 @@ class ExportController extends Controller
         $tahun = (int) $request->input('tahun', date('Y'));
         $triwulan = (int) $request->input('triwulan', 1);
         $kdBangsal = $request->input('kd_bangsal') ?: null;
+        $idRuang = $request->input('id_ruang') ?: null;
 
         $service = app(\App\Services\RekapTriwulananCautiService::class);
-        $report = $service->getReportData($tahun, $triwulan, $kdBangsal);
+        $report = $service->getReportData($tahun, $triwulan, $kdBangsal, $idRuang);
         $setting = Setting::first();
 
         $pdf = Pdf::loadView('filament.pages.pdf.rekap-triwulanan-cauti', [
@@ -225,11 +226,12 @@ class ExportController extends Controller
         $tahun = (int) $request->input('tahun', date('Y'));
         $triwulan = (int) $request->input('triwulan', 1);
         $kdBangsal = $request->input('kd_bangsal') ?: null;
+        $idRuang = $request->input('id_ruang') ?: null;
 
         $service = app(\App\Services\RekapTriwulananCautiService::class);
         $exporter = app(\App\Services\RekapTriwulananCautiExcelExporter::class);
 
-        $report = $service->getReportData($tahun, $triwulan, $kdBangsal);
+        $report = $service->getReportData($tahun, $triwulan, $kdBangsal, $idRuang);
         $setting = Setting::first();
 
         $filePath = $exporter->generate($report, $setting?->nama_instansi);
@@ -243,9 +245,10 @@ class ExportController extends Controller
         $tahun = (int) $request->input('tahun', date('Y'));
         $triwulan = (int) $request->input('triwulan', 1);
         $kdBangsal = $request->input('kd_bangsal') ?: null;
+        $idRuang = $request->input('id_ruang') ?: null;
 
         $service = app(\App\Services\RekapTriwulananBundleService::class);
-        $report = $service->getReportData($type, $tahun, $triwulan, $kdBangsal);
+        $report = $service->getReportData($type, $tahun, $triwulan, $kdBangsal, $idRuang);
         $setting = Setting::first();
 
         $pdf = Pdf::loadView('filament.pages.pdf.rekap-triwulanan-bundle', [
@@ -263,11 +266,12 @@ class ExportController extends Controller
         $tahun = (int) $request->input('tahun', date('Y'));
         $triwulan = (int) $request->input('triwulan', 1);
         $kdBangsal = $request->input('kd_bangsal') ?: null;
+        $idRuang = $request->input('id_ruang') ?: null;
 
         $service = app(\App\Services\RekapTriwulananBundleService::class);
         $exporter = app(\App\Services\RekapTriwulananBundleExcelExporter::class);
 
-        $report = $service->getReportData($type, $tahun, $triwulan, $kdBangsal);
+        $report = $service->getReportData($type, $tahun, $triwulan, $kdBangsal, $idRuang);
         $setting = Setting::first();
 
         $filePath = $exporter->generate($report, $setting?->nama_instansi);
