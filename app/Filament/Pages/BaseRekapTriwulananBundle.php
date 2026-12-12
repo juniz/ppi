@@ -17,12 +17,26 @@ abstract class BaseRekapTriwulananBundle extends Page
     public int $tahun;
     public int $triwulan;
     public ?string $kdBangsal = null;
+    public ?string $idRuang = null;
     public string $activeTab = 'elemen';
 
     public function mount(): void
     {
         $this->tahun = (int) date('Y');
         $this->triwulan = (int) ceil((int) date('n') / 3);
+    }
+
+    public function resetFilters(): void
+    {
+        $this->tahun = (int) date('Y');
+        $this->triwulan = (int) ceil((int) date('n') / 3);
+        $this->kdBangsal = null;
+        $this->idRuang = null;
+    }
+
+    public function getUnitAuditOptions(): array
+    {
+        return app(RekapTriwulananBundleService::class)->getUnitAuditOptions();
     }
 
     public function getTahunOptions(): array
@@ -51,7 +65,8 @@ abstract class BaseRekapTriwulananBundle extends Page
             static::$bundleType,
             $this->tahun,
             $this->triwulan,
-            $this->kdBangsal ?: null
+            $this->kdBangsal ?: null,
+            $this->idRuang ?: null
         );
     }
 
@@ -62,6 +77,7 @@ abstract class BaseRekapTriwulananBundle extends Page
             'tahun' => $this->tahun,
             'triwulan' => $this->triwulan,
             'kd_bangsal' => $this->kdBangsal ?: '',
+            'id_ruang' => $this->idRuang ?: '',
         ]);
     }
 
@@ -72,6 +88,7 @@ abstract class BaseRekapTriwulananBundle extends Page
             'tahun' => $this->tahun,
             'triwulan' => $this->triwulan,
             'kd_bangsal' => $this->kdBangsal ?: '',
+            'id_ruang' => $this->idRuang ?: '',
         ]);
     }
 }

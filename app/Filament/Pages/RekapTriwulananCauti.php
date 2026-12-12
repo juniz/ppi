@@ -20,12 +20,26 @@ class RekapTriwulananCauti extends Page
     public int $tahun;
     public int $triwulan;
     public ?string $kdBangsal = null;
+    public ?string $idRuang = null;
     public string $activeTab = 'elemen';
 
     public function mount(): void
     {
         $this->tahun = (int) date('Y');
         $this->triwulan = (int) ceil((int) date('n') / 3);
+    }
+
+    public function resetFilters(): void
+    {
+        $this->tahun = (int) date('Y');
+        $this->triwulan = (int) ceil((int) date('n') / 3);
+        $this->kdBangsal = null;
+        $this->idRuang = null;
+    }
+
+    public function getUnitAuditOptions(): array
+    {
+        return app(RekapTriwulananCautiService::class)->getUnitAuditOptions();
     }
 
     public function getTahunOptions(): array
@@ -53,7 +67,8 @@ class RekapTriwulananCauti extends Page
         return app(RekapTriwulananCautiService::class)->getReportData(
             $this->tahun,
             $this->triwulan,
-            $this->kdBangsal ?: null
+            $this->kdBangsal ?: null,
+            $this->idRuang ?: null
         );
     }
 
@@ -63,6 +78,7 @@ class RekapTriwulananCauti extends Page
             'tahun' => $this->tahun,
             'triwulan' => $this->triwulan,
             'kd_bangsal' => $this->kdBangsal ?: '',
+            'id_ruang' => $this->idRuang ?: '',
         ]);
     }
 
@@ -72,6 +88,7 @@ class RekapTriwulananCauti extends Page
             'tahun' => $this->tahun,
             'triwulan' => $this->triwulan,
             'kd_bangsal' => $this->kdBangsal ?: '',
+            'id_ruang' => $this->idRuang ?: '',
         ]);
     }
 }
