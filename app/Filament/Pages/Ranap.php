@@ -686,7 +686,7 @@ class Ranap extends Page implements HasTable
                             }
                         }),
                     Action::make('input_bundle_plabsi')
-                        ->label('Bundle CLABSI')
+                        ->label('Bundle PLABSI')
                         ->icon('heroicon-o-clipboard-document-check')
                         ->form([
                             Forms\Components\Placeholder::make('info_pasien_bangsal')
@@ -767,13 +767,13 @@ class Ranap extends Page implements HasTable
                                 \App\Models\AuditBundlePlabsi::create($data);
                                 
                                 Notification::make()
-                                    ->title('Bundle CLABSI berhasil disimpan')
+                                    ->title('Bundle PLABSI berhasil disimpan')
                                     ->success()
                                     ->send();
                             } catch (\Exception $e) {
                                 Notification::make()
                                     ->title('Error')
-                                    ->body('Gagal menyimpan bundle CLABSI: ' . $e->getMessage())
+                                    ->body('Gagal menyimpan bundle PLABSI: ' . $e->getMessage())
                                     ->danger()
                                     ->send();
                             }

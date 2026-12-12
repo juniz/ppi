@@ -29,7 +29,7 @@ class AuditBundlePlabsiResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
     protected static ?string $navigationGroup = 'Laporan Bundle';
-    protected static ?string $navigationLabel = 'Bundle Plabsi';
+    protected static ?string $navigationLabel = 'Bundle PLABSI';
     protected static ?string $modelLabel = 'Audit Bundle PLABSI';
     protected static ?string $pluralModelLabel = 'Audit Bundle PLABSI';
     protected static ?int $navigationSort = 40;
