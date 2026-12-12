@@ -11,6 +11,7 @@ class RegPeriksa extends Model
 
     protected $table = 'reg_periksa';
     protected $primaryKey = 'no_rawat';
+    protected $keyType = 'string';
     public $incrementing = false;
     public $timestamps = false;
 

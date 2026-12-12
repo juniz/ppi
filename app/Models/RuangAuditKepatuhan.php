@@ -11,6 +11,7 @@ class RuangAuditKepatuhan extends Model
 
     protected $table = 'ruang_audit_kepatuhan';
     protected $primaryKey = 'id_ruang';
+    protected $keyType = 'string';
     public $incrementing = false;
     public $timestamps = false;
 

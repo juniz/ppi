@@ -13,6 +13,7 @@ class Pegawai extends Model
 
     protected $table = 'pegawai';
     protected $primaryKey = 'nik';
+    protected $keyType = 'string';
     public $incrementing = false;
     public $timestamps = false;
 
