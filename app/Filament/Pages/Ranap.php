@@ -637,7 +637,7 @@ class Ranap extends Page implements HasTable
                                 ->default('Ya')
                                 ->required(),
                             Forms\Components\Select::make('dvt_profiklasisi')
-                                ->label('7. DVT Profilaksisi jika ada indikasi')
+                                ->label('7. DVT Profilaksis jika ada indikasi')
                                 ->options(['Ya' => 'Ya', 'Tidak' => 'Tidak'])
                                 ->default('Ya')
                                 ->required(),

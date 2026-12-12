@@ -34,13 +34,13 @@ class AuditBundleVapResource extends Resource
     protected static ?int $navigationSort = 50;
 
     private const INDICATORS = [
-        'posisi_kepala' => ['1', 'Pos', 'Posisi Kepala 30° - 45°'],
-        'pengkajian_setiap_hari' => ['2', 'Kaji', 'Pengkajian Setiap Hari (Sedasi & Ekstubasi)'],
+        'posisi_kepala' => ['1', 'Pos', 'Posisi Kepala 30° s/d 45°'],
+        'pengkajian_setiap_hari' => ['2', 'Kaji', 'Pengkajian Setiap Hari terhadap Sedasi dan Ekstubasi'],
         'hand_hygiene' => ['3', 'HH', 'Hand Hygiene'],
-        'oral_hygiene' => ['4', 'Oral', 'Oral Hygiene'],
+        'oral_hygiene' => ['4', 'Oral', 'Oral Hygiene secara Rutin'],
         'suction_manajemen_sekresi' => ['5', 'Suct', 'Suction / Manajemen Sekresi'],
         'profilaksis_peptic_ulcer' => ['6', 'PPU', 'Profilaksis Peptic Ulcer'],
-        'dvt_profiklasisi' => ['7', 'DVT', 'DVT Profilaksis'],
+        'dvt_profiklasisi' => ['7', 'DVT', 'DVT Profilaksis jika Ada Indikasi'],
         'penggunaan_apd_sesuai' => ['8', 'APD', 'Penggunaan APD Sesuai'],
     ];
 
@@ -126,7 +126,7 @@ class AuditBundleVapResource extends Resource
                         Forms\Components\TextInput::make('no_rawat')
                             ->label('No. Rawat (Opsional)')
                             ->placeholder('Contoh: 2026/07/29/000001')
-                            ->maxLength(17),
+                            ->maxLength(20),
                     ]),
 
                 Forms\Components\Section::make('Indikator Bundle Pencegahan VAP')
@@ -280,7 +280,11 @@ class AuditBundleVapResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->striped()
+            ->defaultPaginationPageOption(25)
+            ->emptyStateHeading('Belum ada data audit bundle VAP')
+            ->emptyStateDescription('Klik tombol "Catat Audit Baru" di pojok kanan atas untuk menambahkan observasi.');
     }
 
     public static function getWidgets(): array

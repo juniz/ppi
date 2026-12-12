@@ -7,48 +7,36 @@ use Leandrocfe\FilamentApexCharts\Widgets\ApexChartWidget;
 
 class VapChart extends ApexChartWidget
 {
-    /**
-     * Chart Id
-     *
-     * @var string
-     */
     protected static ?string $chartId = 'vapChart';
 
-    /**
-     * Widget Title
-     *
-     * @var string|null
-     */
-    protected static ?string $heading = 'Audit Bundle VAP Chart';
+    protected static ?string $heading = 'Grafik Kepatuhan Bundle VAP';
 
-    /**
-     * Chart options (series, labels, types, size, animations...)
-     * https://apexcharts.com/docs/options
-     *
-     * @return array
-     */
     protected function getOptions(): array
     {
-        $tahun = $this->filter ?? date('Y');
+        $tahun = (int) ($this->filter ?? date('Y'));
+
         return [
             'chart' => [
                 'type' => 'bar',
-                'height' => 300,
+                'height' => 280,
+                'toolbar' => [
+                    'show' => true,
+                ],
             ],
             'series' => [
                 [
-                    'name' => $tahun - 1,
-                    'data' => $this->getData($tahun - 1),
-                    'color' => 'blue',
+                    'name' => (string) ($tahun - 1),
+                    'data' => $this->getData((string) ($tahun - 1)),
+                    'color' => '#94a3b8',
                 ],
                 [
-                    'name' => $tahun,
-                    'data' => $this->getData($tahun),
-                    'color' => 'red',
+                    'name' => (string) $tahun,
+                    'data' => $this->getData((string) $tahun),
+                    'color' => '#0d9488',
                 ],
             ],
             'xaxis' => [
-                'categories' => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                'categories' => ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
                 'labels' => [
                     'style' => [
                         'fontFamily' => 'inherit',
@@ -56,8 +44,10 @@ class VapChart extends ApexChartWidget
                 ],
             ],
             'yaxis' => [
+                'min' => 0,
+                'max' => 100,
                 'title' => [
-                    'text' => 'Rata-rata Nilai (%)',
+                    'text' => 'Rata-rata Kepatuhan (%)',
                     'style' => [
                         'fontFamily' => 'inherit',
                     ],
@@ -70,21 +60,30 @@ class VapChart extends ApexChartWidget
             ],
             'plotOptions' => [
                 'bar' => [
-                    'borderRadius' => 3,
+                    'borderRadius' => 5,
+                    'columnWidth' => '55%',
                     'horizontal' => false,
                 ],
+            ],
+            'dataLabels' => [
+                'enabled' => false,
+            ],
+            'legend' => [
+                'position' => 'top',
             ],
         ];
     }
 
     protected function getFilters(): ?array
     {
+        $current = (int) date('Y');
+
         return [
-            date('Y') => date('Y'),
-            date('Y') - 1 => date('Y') - 1,
-            date('Y') - 2 => date('Y') - 2,
-            date('Y') - 3 => date('Y') - 3,
-            date('Y') - 4 => date('Y') - 4,
+            $current => (string) $current,
+            $current - 1 => (string) ($current - 1),
+            $current - 2 => (string) ($current - 2),
+            $current - 3 => (string) ($current - 3),
+            $current - 4 => (string) ($current - 4),
         ];
     }
 
@@ -92,8 +91,9 @@ class VapChart extends ApexChartWidget
     {
         $data = [];
         foreach (range(1, 12) as $month) {
-            $data[] = AuditBundleVap::rataTtlNilai($month, $year);
+            $data[] = AuditBundleVap::rataTtlNilai((string) $month, $year);
         }
+
         return $data;
     }
 }
