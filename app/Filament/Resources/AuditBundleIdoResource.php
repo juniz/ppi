@@ -15,6 +15,7 @@ use Filament\Tables\Columns\ColumnGroup;
 use Filament\Tables\Columns\IconColumn\IconColumnSize;
 use Filament\Tables\Columns\Summarizers\Count;
 use Filament\Tables\Columns\Summarizers\Summarizer;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -243,12 +244,16 @@ class AuditBundleIdoResource extends Resource
             ])
             ->filters([
                 Tables\Filters\Filter::make('tanggal')
+                    ->columns(2)
+                    ->columnSpan(['default' => 1, 'sm' => 2])
                     ->form([
                         Forms\Components\DatePicker::make('dari_tanggal')
                             ->label('Dari Tanggal')
+                            ->placeholder('Pilih tanggal')
                             ->native(false),
                         Forms\Components\DatePicker::make('sampai_tanggal')
                             ->label('Sampai Tanggal')
+                            ->placeholder('Pilih tanggal')
                             ->native(false),
                     ])
                     ->query(function (EloquentBuilder $query, array $data): EloquentBuilder {
@@ -277,10 +282,12 @@ class AuditBundleIdoResource extends Resource
 
                 Tables\Filters\SelectFilter::make('id_ruang')
                     ->label('Unit Audit (Pemasangan)')
+                    ->placeholder('Semua Unit')
                     ->relationship('ruangAuditKepatuhan', 'nama_ruang')
                     ->searchable()
                     ->preload(),
-            ])
+            ], layout: FiltersLayout::AboveContent)
+            ->filtersFormColumns(['default' => 1, 'sm' => 2, 'lg' => 4])
             ->actions([
                 Tables\Actions\EditAction::make()
                     ->icon('heroicon-m-pencil-square')
