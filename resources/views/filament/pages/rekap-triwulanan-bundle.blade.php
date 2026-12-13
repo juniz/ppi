@@ -453,7 +453,7 @@
                         <tbody>
                             @if(isset($elemen['pemasangan']))
                                 <tr class="cauti-group-row">
-                                    <td colspan="11">I. BUNDLE PEMASANGAN (INSERSI KATETER URIN MENETAP)</td>
+                                    <td colspan="11">{{ $elemen['group_titles']['pemasangan'] ?? 'I. BUNDLE PEMASANGAN (INSERSI KATETER URIN MENETAP)' }}</td>
                                 </tr>
                                 @foreach($elemen['pemasangan'] as $item)
                                     <tr>
@@ -478,9 +478,32 @@
                                         </td>
                                     </tr>
                                 @endforeach
+                                @if(isset($elemen['group_totals']['pemasangan']))
+                                    @php $gt = $elemen['group_totals']['pemasangan']; @endphp
+                                    <tr class="cauti-total-row">
+                                        <td colspan="2">SUBTOTAL BUNDLE PEMASANGAN</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m1_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m1_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m2_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m2_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m3_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m3_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['total_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['total_dinilai']) }}</td>
+                                        <td style="text-align: center;">
+                                            @if($gt['total_dinilai'] === 0)
+                                                <span class="cauti-pill cauti-pill-gray">0.0%</span>
+                                            @elseif($gt['capaian'] >= 85)
+                                                <span class="cauti-pill cauti-pill-ok">{{ number_format($gt['capaian'], 1) }}%</span>
+                                            @else
+                                                <span class="cauti-pill cauti-pill-bad">{{ number_format($gt['capaian'], 1) }}%</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endif
 
                                 <tr class="cauti-group-row">
-                                    <td colspan="11">II. BUNDLE PERAWATAN (MAINTENANCE KATETER URIN MENETAP)</td>
+                                    <td colspan="11">{{ $elemen['group_titles']['perawatan'] ?? 'II. BUNDLE PERAWATAN (MAINTENANCE KATETER URIN MENETAP)' }}</td>
                                 </tr>
                                 @foreach($elemen['perawatan'] as $item)
                                     <tr>
@@ -505,6 +528,29 @@
                                         </td>
                                     </tr>
                                 @endforeach
+                                @if(isset($elemen['group_totals']['perawatan']))
+                                    @php $gt = $elemen['group_totals']['perawatan']; @endphp
+                                    <tr class="cauti-total-row">
+                                        <td colspan="2">SUBTOTAL BUNDLE PERAWATAN</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m1_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m1_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m2_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m2_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m3_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['m3_total']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['total_ya']) }}</td>
+                                        <td style="text-align: center;">{{ number_format($gt['total_dinilai']) }}</td>
+                                        <td style="text-align: center;">
+                                            @if($gt['total_dinilai'] === 0)
+                                                <span class="cauti-pill cauti-pill-gray">0.0%</span>
+                                            @elseif($gt['capaian'] >= 85)
+                                                <span class="cauti-pill cauti-pill-ok">{{ number_format($gt['capaian'], 1) }}%</span>
+                                            @else
+                                                <span class="cauti-pill cauti-pill-bad">{{ number_format($gt['capaian'], 1) }}%</span>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endif
                             @else
                                 @foreach($elemen['items'] as $item)
                                     <tr>

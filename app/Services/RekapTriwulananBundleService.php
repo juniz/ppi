@@ -71,6 +71,28 @@ class RekapTriwulananBundleService
                 'memberi_tanggal_dan_jam_pemasangan_infus' => 'Memberi Tanggal & Jam Pemasangan Infus',
                 'set_infus_setiap_72jam' => 'Ganti Set Infus Setiap 72 Jam',
             ],
+            'groups' => [
+                'pemasangan' => [
+                    'title' => 'I. BUNDLE PEMASANGAN (SAAT PEMASANGAN INFUS / IVL)',
+                    'keys' => [
+                        'sebelum_melakukan_hand_hygiene',
+                        'menggunakan_apd_lengkap',
+                        'lokasi_pemasangan_sesuai',
+                        'alat_yang_digunakan_steril',
+                        'pembersihan_kulit',
+                    ],
+                ],
+                'perawatan' => [
+                    'title' => 'II. BUNDLE PERAWATAN (PENGGANTIAN / PERAWATAN PERALATAN)',
+                    'keys' => [
+                        'setelah_melakukan_hand_hygiene',
+                        'perawatan_dressing_infus',
+                        'spoit_yang_digunakan_disposible',
+                        'memberi_tanggal_dan_jam_pemasangan_infus',
+                        'set_infus_setiap_72jam',
+                    ],
+                ],
+            ],
             'outcome_label' => 'Plebitis',
             'outcome_col' => 'PLEB',
             'denom_label' => 'Hari IVL',
@@ -209,7 +231,7 @@ class RekapTriwulananBundleService
             ? $resolvedAuditRows->filter(fn ($r) => $r->resolved_kd_bangsal === $kdBangsal)
             : $resolvedAuditRows;
 
-        $elemenBundle = $this->buildElemenBundle($filteredForElemen, $months, $cfg['indicators']);
+        $elemenBundle = $this->buildElemenBundle($filteredForElemen, $months, $cfg['indicators'], $cfg['groups'] ?? null);
         $komparasiRuangan = $this->buildKomparasiRuangan($resolvedAuditRows, $cfg, $startDate, $endDate);
 
         $totals = $komparasiRuangan['totals'];
@@ -278,9 +300,10 @@ class RekapTriwulananBundleService
         ];
     }
 
-    private function buildElemenBundle($rows, array $months, array $indicators): array
+    private function buildElemenBundle($rows, array $months, array $indicators, ?array $groups = null): array
     {
         $items = [];
+        $itemsByCol = [];
         $no = 1;
         foreach ($indicators as $col => $label) {
             $mStats = [];
@@ -295,7 +318,7 @@ class RekapTriwulananBundleService
             $totalDinilai = $mStats[0]['total'] + $mStats[1]['total'] + $mStats[2]['total'];
             $capaian = $totalDinilai > 0 ? round(($totalYa / $totalDinilai) * 100, 1) : 0.0;
 
-            $items[] = [
+            $item = [
                 'no' => $no++,
                 'column' => $col,
                 'label' => $label,
@@ -309,6 +332,8 @@ class RekapTriwulananBundleService
                 'total_dinilai' => $totalDinilai,
                 'capaian' => $capaian,
             ];
+            $items[] = $item;
+            $itemsByCol[$col] = $item;
         }
 
         $totals = [
@@ -325,10 +350,46 @@ class RekapTriwulananBundleService
             ? round(($totals['total_ya'] / $totals['total_dinilai']) * 100, 1)
             : 0.0;
 
-        return [
+        $result = [
             'items' => $items,
             'totals' => $totals,
         ];
+
+        if ($groups && isset($groups['pemasangan'], $groups['perawatan'])) {
+            $groupItems = [];
+            $groupTitles = [];
+            $groupTotals = [];
+            foreach (['pemasangan', 'perawatan'] as $gKey) {
+                $groupTitles[$gKey] = $groups[$gKey]['title'];
+                $gList = [];
+                foreach ($groups[$gKey]['keys'] as $col) {
+                    if (isset($itemsByCol[$col])) {
+                        $gList[] = $itemsByCol[$col];
+                    }
+                }
+                $groupItems[$gKey] = $gList;
+                $gTotal = [
+                    'm1_ya' => array_sum(array_column($gList, 'm1_ya')),
+                    'm1_total' => array_sum(array_column($gList, 'm1_total')),
+                    'm2_ya' => array_sum(array_column($gList, 'm2_ya')),
+                    'm2_total' => array_sum(array_column($gList, 'm2_total')),
+                    'm3_ya' => array_sum(array_column($gList, 'm3_ya')),
+                    'm3_total' => array_sum(array_column($gList, 'm3_total')),
+                    'total_ya' => array_sum(array_column($gList, 'total_ya')),
+                    'total_dinilai' => array_sum(array_column($gList, 'total_dinilai')),
+                ];
+                $gTotal['capaian'] = $gTotal['total_dinilai'] > 0
+                    ? round(($gTotal['total_ya'] / $gTotal['total_dinilai']) * 100, 1)
+                    : 0.0;
+                $groupTotals[$gKey] = $gTotal;
+            }
+            $result['pemasangan'] = $groupItems['pemasangan'];
+            $result['perawatan'] = $groupItems['perawatan'];
+            $result['group_titles'] = $groupTitles;
+            $result['group_totals'] = $groupTotals;
+        }
+
+        return $result;
     }
 
     private function buildKomparasiRuangan($resolvedAuditRows, array $cfg, string $startDate, string $endDate): array

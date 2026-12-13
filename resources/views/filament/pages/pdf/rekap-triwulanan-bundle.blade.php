@@ -152,23 +152,101 @@
             </tr>
         </thead>
         <tbody>
-            @foreach($elemen['items'] as $item)
-                <tr>
-                    <td>{{ $item['no'] }}</td>
-                    <td class="text-left">{{ $item['label'] }}</td>
-                    <td>{{ number_format($item['m1_ya']) }}</td>
-                    <td>{{ number_format($item['m1_total']) }}</td>
-                    <td>{{ number_format($item['m2_ya']) }}</td>
-                    <td>{{ number_format($item['m2_total']) }}</td>
-                    <td>{{ number_format($item['m3_ya']) }}</td>
-                    <td>{{ number_format($item['m3_total']) }}</td>
-                    <td>{{ number_format($item['total_ya']) }}</td>
-                    <td>{{ number_format($item['total_dinilai']) }}</td>
-                    <td class="{{ $item['total_dinilai'] === 0 ? 'badge-gray' : ($item['capaian'] >= 85 ? 'badge-ok' : 'badge-bad') }}">
-                        {{ number_format($item['capaian'], 1) }}%
-                    </td>
+            @if(isset($elemen['pemasangan']))
+                <tr class="group-row">
+                    <td colspan="11" class="text-left">{{ $elemen['group_titles']['pemasangan'] ?? 'I. BUNDLE PEMASANGAN' }}</td>
                 </tr>
-            @endforeach
+                @foreach($elemen['pemasangan'] as $item)
+                    <tr>
+                        <td>{{ $item['no'] }}</td>
+                        <td class="text-left">{{ $item['label'] }}</td>
+                        <td>{{ number_format($item['m1_ya']) }}</td>
+                        <td>{{ number_format($item['m1_total']) }}</td>
+                        <td>{{ number_format($item['m2_ya']) }}</td>
+                        <td>{{ number_format($item['m2_total']) }}</td>
+                        <td>{{ number_format($item['m3_ya']) }}</td>
+                        <td>{{ number_format($item['m3_total']) }}</td>
+                        <td>{{ number_format($item['total_ya']) }}</td>
+                        <td>{{ number_format($item['total_dinilai']) }}</td>
+                        <td class="{{ $item['total_dinilai'] === 0 ? 'badge-gray' : ($item['capaian'] >= 85 ? 'badge-ok' : 'badge-bad') }}">
+                            {{ number_format($item['capaian'], 1) }}%
+                        </td>
+                    </tr>
+                @endforeach
+                @if(isset($elemen['group_totals']['pemasangan']))
+                    @php $gt = $elemen['group_totals']['pemasangan']; @endphp
+                    <tr class="group-row">
+                        <td colspan="2" class="text-left">SUBTOTAL BUNDLE PEMASANGAN</td>
+                        <td>{{ number_format($gt['m1_ya']) }}</td>
+                        <td>{{ number_format($gt['m1_total']) }}</td>
+                        <td>{{ number_format($gt['m2_ya']) }}</td>
+                        <td>{{ number_format($gt['m2_total']) }}</td>
+                        <td>{{ number_format($gt['m3_ya']) }}</td>
+                        <td>{{ number_format($gt['m3_total']) }}</td>
+                        <td>{{ number_format($gt['total_ya']) }}</td>
+                        <td>{{ number_format($gt['total_dinilai']) }}</td>
+                        <td class="{{ $gt['total_dinilai'] === 0 ? 'badge-gray' : ($gt['capaian'] >= 85 ? 'badge-ok' : 'badge-bad') }}">
+                            {{ number_format($gt['capaian'], 1) }}%
+                        </td>
+                    </tr>
+                @endif
+
+                <tr class="group-row">
+                    <td colspan="11" class="text-left">{{ $elemen['group_titles']['perawatan'] ?? 'II. BUNDLE PERAWATAN' }}</td>
+                </tr>
+                @foreach($elemen['perawatan'] as $item)
+                    <tr>
+                        <td>{{ $item['no'] }}</td>
+                        <td class="text-left">{{ $item['label'] }}</td>
+                        <td>{{ number_format($item['m1_ya']) }}</td>
+                        <td>{{ number_format($item['m1_total']) }}</td>
+                        <td>{{ number_format($item['m2_ya']) }}</td>
+                        <td>{{ number_format($item['m2_total']) }}</td>
+                        <td>{{ number_format($item['m3_ya']) }}</td>
+                        <td>{{ number_format($item['m3_total']) }}</td>
+                        <td>{{ number_format($item['total_ya']) }}</td>
+                        <td>{{ number_format($item['total_dinilai']) }}</td>
+                        <td class="{{ $item['total_dinilai'] === 0 ? 'badge-gray' : ($item['capaian'] >= 85 ? 'badge-ok' : 'badge-bad') }}">
+                            {{ number_format($item['capaian'], 1) }}%
+                        </td>
+                    </tr>
+                @endforeach
+                @if(isset($elemen['group_totals']['perawatan']))
+                    @php $gt = $elemen['group_totals']['perawatan']; @endphp
+                    <tr class="group-row">
+                        <td colspan="2" class="text-left">SUBTOTAL BUNDLE PERAWATAN</td>
+                        <td>{{ number_format($gt['m1_ya']) }}</td>
+                        <td>{{ number_format($gt['m1_total']) }}</td>
+                        <td>{{ number_format($gt['m2_ya']) }}</td>
+                        <td>{{ number_format($gt['m2_total']) }}</td>
+                        <td>{{ number_format($gt['m3_ya']) }}</td>
+                        <td>{{ number_format($gt['m3_total']) }}</td>
+                        <td>{{ number_format($gt['total_ya']) }}</td>
+                        <td>{{ number_format($gt['total_dinilai']) }}</td>
+                        <td class="{{ $gt['total_dinilai'] === 0 ? 'badge-gray' : ($gt['capaian'] >= 85 ? 'badge-ok' : 'badge-bad') }}">
+                            {{ number_format($gt['capaian'], 1) }}%
+                        </td>
+                    </tr>
+                @endif
+            @else
+                @foreach($elemen['items'] as $item)
+                    <tr>
+                        <td>{{ $item['no'] }}</td>
+                        <td class="text-left">{{ $item['label'] }}</td>
+                        <td>{{ number_format($item['m1_ya']) }}</td>
+                        <td>{{ number_format($item['m1_total']) }}</td>
+                        <td>{{ number_format($item['m2_ya']) }}</td>
+                        <td>{{ number_format($item['m2_total']) }}</td>
+                        <td>{{ number_format($item['m3_ya']) }}</td>
+                        <td>{{ number_format($item['m3_total']) }}</td>
+                        <td>{{ number_format($item['total_ya']) }}</td>
+                        <td>{{ number_format($item['total_dinilai']) }}</td>
+                        <td class="{{ $item['total_dinilai'] === 0 ? 'badge-gray' : ($item['capaian'] >= 85 ? 'badge-ok' : 'badge-bad') }}">
+                            {{ number_format($item['capaian'], 1) }}%
+                        </td>
+                    </tr>
+                @endforeach
+            @endif
 
             <tr class="total-row">
                 <td colspan="2" class="text-left">TOTAL KESELURUHAN ITEM PENILAIAN</td>

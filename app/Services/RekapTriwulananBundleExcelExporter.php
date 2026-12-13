@@ -84,37 +84,94 @@ class RekapTriwulananBundleExcelExporter
 
         $r = 6;
         $firstDataRow = 6;
-        foreach ($data['elemenBundle']['items'] as $item) {
-            $pctStyle = $item['capaian'] >= 85 ? 7 : 8;
-            $rows[] = '<row r="' . $r . '" ht="20" customHeight="1">'
-                . $this->numCell("A{$r}", $item['no'], 5)
-                . $this->inlineCell("B{$r}", $item['label'], 6)
-                . $this->numCell("C{$r}", $item['m1_ya'], 5)
-                . $this->numCell("D{$r}", $item['m1_total'], 5)
-                . $this->numCell("E{$r}", $item['m2_ya'], 5)
-                . $this->numCell("F{$r}", $item['m2_total'], 5)
-                . $this->numCell("G{$r}", $item['m3_ya'], 5)
-                . $this->numCell("H{$r}", $item['m3_total'], 5)
-                . $this->formulaCell("I{$r}", "C{$r}+E{$r}+G{$r}", 5)
-                . $this->formulaCell("J{$r}", "D{$r}+F{$r}+H{$r}", 5)
-                . $this->formulaCell("K{$r}", "IF(J{$r}=0,0,I{$r}/J{$r})", $pctStyle)
-                . '</row>';
-            $r++;
+        $merges = [
+            'A1:K1', 'A2:K2',
+            'A4:A5', 'B4:B5', 'C4:D4', 'E4:F4', 'G4:H4', 'I4:J4', 'K4:K5',
+        ];
+        $sumRows = [];
+
+        if (isset($data['elemenBundle']['pemasangan'], $data['elemenBundle']['perawatan'])) {
+            foreach (['pemasangan', 'perawatan'] as $gKey) {
+                $gTitle = $data['elemenBundle']['group_titles'][$gKey] ?? strtoupper($gKey);
+                $rows[] = '<row r="' . $r . '" ht="20" customHeight="1">' . $this->inlineCell("A{$r}", $gTitle, 4) . '</row>';
+                $merges[] = "A{$r}:K{$r}";
+                $r++;
+
+                $gStart = $r;
+                foreach ($data['elemenBundle'][$gKey] as $item) {
+                    $pctStyle = $item['capaian'] >= 85 ? 7 : 8;
+                    $rows[] = '<row r="' . $r . '" ht="20" customHeight="1">'
+                        . $this->numCell("A{$r}", $item['no'], 5)
+                        . $this->inlineCell("B{$r}", $item['label'], 6)
+                        . $this->numCell("C{$r}", $item['m1_ya'], 5)
+                        . $this->numCell("D{$r}", $item['m1_total'], 5)
+                        . $this->numCell("E{$r}", $item['m2_ya'], 5)
+                        . $this->numCell("F{$r}", $item['m2_total'], 5)
+                        . $this->numCell("G{$r}", $item['m3_ya'], 5)
+                        . $this->numCell("H{$r}", $item['m3_total'], 5)
+                        . $this->formulaCell("I{$r}", "C{$r}+E{$r}+G{$r}", 5)
+                        . $this->formulaCell("J{$r}", "D{$r}+F{$r}+H{$r}", 5)
+                        . $this->formulaCell("K{$r}", "IF(J{$r}=0,0,I{$r}/J{$r})", $pctStyle)
+                        . '</row>';
+                    $r++;
+                }
+                if ($r > $gStart) {
+                    $gEnd = $r - 1;
+                    $sumRows[] = [$gStart, $gEnd];
+                    $gt = $data['elemenBundle']['group_totals'][$gKey] ?? null;
+                    $gtPctStyle = ($gt && $gt['capaian'] >= 85) ? 7 : 8;
+                    $subLabel = $gKey === 'pemasangan' ? 'SUBTOTAL BUNDLE PEMASANGAN' : 'SUBTOTAL BUNDLE PERAWATAN';
+                    $rows[] = '<row r="' . $r . '" ht="20" customHeight="1">'
+                        . $this->inlineCell("A{$r}", $subLabel, 9)
+                        . $this->inlineCell("B{$r}", '', 9)
+                        . $this->formulaCell("C{$r}", "SUM(C{$gStart}:C{$gEnd})", 9)
+                        . $this->formulaCell("D{$r}", "SUM(D{$gStart}:D{$gEnd})", 9)
+                        . $this->formulaCell("E{$r}", "SUM(E{$gStart}:E{$gEnd})", 9)
+                        . $this->formulaCell("F{$r}", "SUM(F{$gStart}:F{$gEnd})", 9)
+                        . $this->formulaCell("G{$r}", "SUM(G{$gStart}:G{$gEnd})", 9)
+                        . $this->formulaCell("H{$r}", "SUM(H{$gStart}:H{$gEnd})", 9)
+                        . $this->formulaCell("I{$r}", "SUM(I{$gStart}:I{$gEnd})", 9)
+                        . $this->formulaCell("J{$r}", "SUM(J{$gStart}:J{$gEnd})", 9)
+                        . $this->formulaCell("K{$r}", "IF(J{$r}=0,0,I{$r}/J{$r})", $gtPctStyle)
+                        . '</row>';
+                    $merges[] = "A{$r}:B{$r}";
+                    $r++;
+                }
+            }
+        } else {
+            foreach ($data['elemenBundle']['items'] as $item) {
+                $pctStyle = $item['capaian'] >= 85 ? 7 : 8;
+                $rows[] = '<row r="' . $r . '" ht="20" customHeight="1">'
+                    . $this->numCell("A{$r}", $item['no'], 5)
+                    . $this->inlineCell("B{$r}", $item['label'], 6)
+                    . $this->numCell("C{$r}", $item['m1_ya'], 5)
+                    . $this->numCell("D{$r}", $item['m1_total'], 5)
+                    . $this->numCell("E{$r}", $item['m2_ya'], 5)
+                    . $this->numCell("F{$r}", $item['m2_total'], 5)
+                    . $this->numCell("G{$r}", $item['m3_ya'], 5)
+                    . $this->numCell("H{$r}", $item['m3_total'], 5)
+                    . $this->formulaCell("I{$r}", "C{$r}+E{$r}+G{$r}", 5)
+                    . $this->formulaCell("J{$r}", "D{$r}+F{$r}+H{$r}", 5)
+                    . $this->formulaCell("K{$r}", "IF(J{$r}=0,0,I{$r}/J{$r})", $pctStyle)
+                    . '</row>';
+                $r++;
+            }
+            $sumRows[] = [$firstDataRow, max($firstDataRow, $r - 1)];
         }
 
-        $lastDataRow = max($firstDataRow, $r - 1);
+        $sumExpr = fn (string $col): string => 'SUM(' . implode(',', array_map(fn (array $rng) => "{$col}{$rng[0]}:{$col}{$rng[1]}", $sumRows)) . ')';
         $totPctStyle = $data['elemenBundle']['totals']['capaian'] >= 85 ? 7 : 8;
         $rows[] = '<row r="' . $r . '" ht="22" customHeight="1">'
             . $this->inlineCell("A{$r}", 'TOTAL KESELURUHAN ITEM PENILAIAN', 9)
             . $this->inlineCell("B{$r}", '', 9)
-            . $this->formulaCell("C{$r}", "SUM(C{$firstDataRow}:C{$lastDataRow})", 9)
-            . $this->formulaCell("D{$r}", "SUM(D{$firstDataRow}:D{$lastDataRow})", 9)
-            . $this->formulaCell("E{$r}", "SUM(E{$firstDataRow}:E{$lastDataRow})", 9)
-            . $this->formulaCell("F{$r}", "SUM(F{$firstDataRow}:F{$lastDataRow})", 9)
-            . $this->formulaCell("G{$r}", "SUM(G{$firstDataRow}:G{$lastDataRow})", 9)
-            . $this->formulaCell("H{$r}", "SUM(H{$firstDataRow}:H{$lastDataRow})", 9)
-            . $this->formulaCell("I{$r}", "SUM(I{$firstDataRow}:I{$lastDataRow})", 9)
-            . $this->formulaCell("J{$r}", "SUM(J{$firstDataRow}:J{$lastDataRow})", 9)
+            . $this->formulaCell("C{$r}", $sumExpr('C'), 9)
+            . $this->formulaCell("D{$r}", $sumExpr('D'), 9)
+            . $this->formulaCell("E{$r}", $sumExpr('E'), 9)
+            . $this->formulaCell("F{$r}", $sumExpr('F'), 9)
+            . $this->formulaCell("G{$r}", $sumExpr('G'), 9)
+            . $this->formulaCell("H{$r}", $sumExpr('H'), 9)
+            . $this->formulaCell("I{$r}", $sumExpr('I'), 9)
+            . $this->formulaCell("J{$r}", $sumExpr('J'), 9)
             . $this->formulaCell("K{$r}", "IF(J{$r}=0,0,I{$r}/J{$r})", $totPctStyle)
             . '</row>';
 
@@ -123,11 +180,7 @@ class RekapTriwulananBundleExcelExporter
         $rows[] = '<row r="' . ($noteStart + 1) . '">' . $this->inlineCell('A' . ($noteStart + 1), "1. Standar Nasional Kepatuhan Bundle {$cfg['code']} adalah >= 85%.", 2) . '</row>';
         $rows[] = '<row r="' . ($noteStart + 2) . '">' . $this->inlineCell('A' . ($noteStart + 2), "2. Sumber data ditarik otomatis dari Sistem Informasi HAIs (SiHAI's).", 2) . '</row>';
 
-        $merges = [
-            'A1:K1', 'A2:K2',
-            'A4:A5', 'B4:B5', 'C4:D4', 'E4:F4', 'G4:H4', 'I4:J4', 'K4:K5',
-            "A{$r}:B{$r}",
-        ];
+        $merges[] = "A{$r}:B{$r}";
 
         $cols = '<cols>'
             . '<col min="1" max="1" width="6" customWidth="1"/>'
